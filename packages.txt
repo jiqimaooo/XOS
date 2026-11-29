@@ -1,0 +1,71 @@
+# ImmortalWrt 25.12.x x86/64 官方源软件包清单
+# 以 # 开头的注释和空行会被自动忽略
+
+# === 基础中文与 LuCI 核心 ===
+luci
+luci-ssl
+luci-i18n-base-zh-cn
+luci-i18n-firewall-zh-cn
+luci-i18n-package-manager-zh-cn
+
+# === 首页仪表盘与流量统计 ===
+luci-mod-dashboard
+luci-i18n-dashboard-zh-cn
+luci-app-nlbwmon
+luci-i18n-nlbwmon-zh-cn
+
+# === 主题与换肤 ===
+luci-theme-argon
+luci-app-argon-config
+luci-i18n-argon-config-zh-cn
+
+# === 核心代理（OpenClash 及自定义合并脚本依赖） ===
+luci-app-openclash
+ruby
+ruby-yaml
+curl
+bash
+ca-bundle
+ca-certificates
+coreutils-nohup
+dnsmasq-full
+-dnsmasq
+
+# === 运维与常用工具 ===
+luci-app-autoreboot
+luci-i18n-autoreboot-zh-cn
+luci-app-ttyd
+luci-i18n-ttyd-zh-cn
+luci-app-filemanager
+luci-i18n-filemanager-zh-cn
+luci-app-diskman
+luci-i18n-diskman-zh-cn
+luci-app-wol
+luci-i18n-wol-zh-cn
+luci-app-upnp
+luci-i18n-upnp-zh-cn
+
+# === 原生网络加速（纯净官方内核，无需第三方魔改补丁） ===
+kmod-nft-fullcone
+kmod-tcp-bbr
+kmod-nft-offload
+
+# === MosDNS 依赖（官方源预装） ===
+v2ray-geoip
+v2ray-geosite
+
+# === PVE 虚拟化与实用底层工具（virtio 驱动已内置于 x86/64 官方内核） ===
+qemu-ga
+kmod-e1000
+kmod-e1000e
+kmod-igb
+kmod-igc
+kmod-r8169
+htop
+iperf3
+ethtool
+ip-full
+unzip
+tar
+rsync
+openssh-sftp-server

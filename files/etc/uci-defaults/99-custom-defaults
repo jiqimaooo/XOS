@@ -1,0 +1,44 @@
+#!/bin/sh
+# 仅在首次全新启动（无保留旧配置）时执行一次
+# 以后通过 sysupgrade 保留配置升级时不会覆盖已有网络设置
+
+# 1. 系统语言与时区
+uci set system.@system[0].hostname='ImmortalWrt'
+uci set system.@system[0].zonename='Asia/Shanghai'
+uci set system.@system[0].timezone='CST-8'
+uci commit system
+
+# 2. LuCI 中文与默认 Argon 主题
+uci set luci.main.lang='zh_cn'
+if [ -d /www/luci-static/argon ]; then
+  uci set luci.main.mediaurlbase='/luci-static/argon'
+fi
+uci commit luci
+
+# 3. 启用 ImmortalWrt 原生 FullCone NAT（全锥形 NAT）
+uci set firewall.@defaults[0].fullcone='1'
+uci set firewall.@defaults[0].fullcone6='0'
+uci commit firewall
+
+# 4. 首次启动默认 LAN IP 与 DHCP（由构建参数注入占位符，防止与现役主路由冲突）
+DEFAULT_LAN_IP="__DEFAULT_LAN_IP__"
+DISABLE_INITIAL_DHCP="__DISABLE_INITIAL_DHCP__"
+
+if [ -n "$DEFAULT_LAN_IP" ] && [ "$DEFAULT_LAN_IP" != "__DEFAULT_LAN_IP__" ]; then
+  uci set network.lan.ipaddr="$DEFAULT_LAN_IP"
+  uci commit network
+fi
+
+if [ "$DISABLE_INITIAL_DHCP" = "true" ]; then
+  uci set dhcp.lan.ignore='1'
+  uci commit dhcp
+fi
+
+# 5. 确保 nlbwmon 数据库目录持久化（避免重启清空统计）
+if uci -q get nlbwmon.@nlbwmon[0] >/dev/null 2>&1; then
+  mkdir -p /etc/nlbwmon
+  uci set nlbwmon.@nlbwmon[0].database_directory='/etc/nlbwmon'
+  uci commit nlbwmon
+fi
+
+exit 0
