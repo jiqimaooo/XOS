@@ -48,7 +48,7 @@ jobs:
           sudo apt-get install -y \
             build-essential clang flex bison g++ gawk gcc-multilib g++-multilib \
             gettext git libncurses-dev libssl-dev python3-setuptools rsync swig \
-            unzip zlib1g-dev file wget curl zstd jq time
+            unzip zlib1g-dev file wget curl zstd jq time qemu-utils
 
       - name: Discover SDK and ImageBuilder filenames
         id: discover
