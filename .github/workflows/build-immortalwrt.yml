@@ -167,7 +167,7 @@ jobs:
           echo "=== SDK compiled APKs ==="
           ls -lh /tmp/work/custom-apks/
 
-      - name: Download prebuilt Bandix & Vantage APKs
+      - name: Download prebuilt Bandix, Vantage & Glass APKs
         run: |
           # 1. Bandix (x86_64 + LuCI + zh-cn)
           BANDIX_URL=$(curl -fsSL https://api.github.com/repos/timsaya/openwrt-bandix/releases/latest \
@@ -196,6 +196,14 @@ jobs:
               curl -fSL -o "/tmp/work/custom-apks/$(basename "$url")" "$url"
             fi
           done
+
+          # 3. Glass (Apple visionOS/macOS 风格毛玻璃主题)
+          GLASS_URL=$(curl -fsSL https://api.github.com/repos/rchen14b/luci-theme-glass/releases/latest \
+            | jq -r '.assets[] | select(.name | test("^luci-theme-glass-.*\\.apk$")) | .browser_download_url' | head -n1)
+          if [ -n "$GLASS_URL" ]; then
+            echo "Downloading Glass: $(basename "$GLASS_URL")"
+            curl -fSL -o "/tmp/work/custom-apks/$(basename "$GLASS_URL")" "$GLASS_URL"
+          fi
 
           echo "=== All custom APKs ==="
           ls -lh /tmp/work/custom-apks/
@@ -230,7 +238,7 @@ jobs:
           done
 
           OFFICIAL_PKGS=$(grep -vE '^\s*(#|$)' packages.txt | tr '\n' ' ')
-          EXTRA_PKGS="mosdns geo2txt luci-app-mosdns lucky luci-app-lucky taskd luci-lib-taskd luci-lib-xterm luci-app-store bandix luci-app-bandix luci-theme-vantage luci-app-vantage luci-app-vantage-traffic"
+          EXTRA_PKGS="mosdns geo2txt luci-app-mosdns lucky luci-app-lucky taskd luci-lib-taskd luci-lib-xterm luci-app-store bandix luci-app-bandix luci-theme-vantage luci-app-vantage luci-app-vantage-traffic luci-theme-glass"
 
           for i18n in \
             luci-i18n-mosdns-zh-cn \

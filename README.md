@@ -22,7 +22,7 @@
 | 分类 | 组件 | 说明 |
 |---|---|---|
 | 界面与实时仪表盘 | `luci-theme-vantage`、`luci-app-vantage`、`luci-app-vantage-traffic` | 默认高颜值现代 UI、实时拓扑、连接与设备流量监控（支持 `Ctrl+K` 全局搜索、暗黑/浅色、自由拖拽） |
-| 备用换肤主题 | `luci-theme-argon`、`luci-app-argon-config` | 支持自定义登录背景图、毛玻璃与暗黑模式 |
+| 备用换肤主题 | `luci-theme-glass`、`luci-theme-argon`、`luci-app-argon-config` | Apple visionOS/macOS 风格毛玻璃主题（Glass）及自定义登录背景图/壁纸主题（Argon） |
 | 核心代理与 DNS | `luci-app-openclash`、`mosdns`（含 `sbwml` 全套补丁）+ `luci-app-mosdns` | 透明代理与 DNS 分流（内置 `ruby` / `ruby-yaml` / `curl` / `bash` 支持三服务商自动合并脚本） |
 | 穿透与反代 | `lucky` + `luci-app-lucky` | STUN / DDNS / SSL / 反向代理 / 端口转发 |
 | 流量与带宽监控 | `bandix` + `luci-app-bandix`、`luci-app-nlbwmon` | eBPF 实时网速与连接数排行 + 按设备累计流量统计 |
