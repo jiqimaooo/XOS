@@ -41,7 +41,7 @@
 ├── .github/workflows/build-immortalwrt.yml   # GitHub Actions 云构建流水线
 ├── files/
 │   ├── etc/sysctl.d/99-bbr.conf              # 默认开启 BBR
-│   └── etc/uci-defaults/99-custom-defaults   # 首次启动默认配置（中文、时区、Argon、FullCone、防冲突 IP）
+│   └── etc/uci-defaults/zzz-custom-defaults   # 首次启动默认配置（中文、时区、Argon、FullCone、防冲突 IP）
 ├── packages.txt                              # 官方源软件包清单（增删官方插件只需改此文件）
 └── README.md                                 # 本说明文档
 ```

@@ -195,9 +195,9 @@ jobs:
           # 准备自定义根目录文件并注入防冲突默认值
           rm -rf /tmp/work/files
           cp -a files /tmp/work/files
-          sed -i "s|__DEFAULT_LAN_IP__|${DEFAULT_LAN_IP}|g" /tmp/work/files/etc/uci-defaults/99-custom-defaults
-          sed -i "s|__DISABLE_INITIAL_DHCP__|${DISABLE_INITIAL_DHCP}|g" /tmp/work/files/etc/uci-defaults/99-custom-defaults
-          chmod +x /tmp/work/files/etc/uci-defaults/99-custom-defaults
+          sed -i "s|__DEFAULT_LAN_IP__|${DEFAULT_LAN_IP}|g" /tmp/work/files/etc/uci-defaults/zzz-custom-defaults
+          sed -i "s|__DISABLE_INITIAL_DHCP__|${DISABLE_INITIAL_DHCP}|g" /tmp/work/files/etc/uci-defaults/zzz-custom-defaults
+          chmod +x /tmp/work/files/etc/uci-defaults/zzz-custom-defaults
 
           # 放入自编译及下载的自定义 .apk，并按 apk 内部真实 name-version 规范文件名（解决 bandix 后缀不匹配问题）
           mkdir -p /tmp/work/ib/packages
