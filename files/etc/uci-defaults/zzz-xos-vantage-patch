@@ -1,0 +1,8 @@
+#!/bin/sh
+# 每次全新刷机或保留配置升级固件后的首次开机，自动应用 XOS 专属 Vantage UI 定制补丁
+
+if [ -x /usr/libexec/xos/vantage/xos-vantage-patch.sh ]; then
+	/usr/libexec/xos/vantage/xos-vantage-patch.sh
+fi
+
+exit 0

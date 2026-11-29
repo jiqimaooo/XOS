@@ -10,7 +10,8 @@
    - 原生支持 **FullCone NAT（`kmod-nft-fullcone`）+ BBR（`kmod-tcp-bbr`）+ 软件流量分载（`kmod-nft-offload`）**，无需第三方魔改内核补丁。
 2. **现代高颜值界面与实时仪表盘**：
    - 默认搭载 **[Vantage](https://github.com/anothaDev/luci-theme-vantage)** 全站现代主题 + 实时网络拓扑/健康体检/网速曲线/单设备流量仪表盘（完整简体中文）；
-   - 同时保留 **Argon 主题与换肤配置**（随时可在系统设置切换自定义壁纸风格）。
+   - 所有针对 Vantage 的移动端体验与品牌定制均已完全隔离存放于 [`patches/vantage/`](./patches/vantage/README.md)（独立脚本 + 独立 CSS，支持开机自动应用、在线升级后一键重打与 `--restore` 还原）；
+   - 同时保留 **Glass / Argon 主题**（随时可在系统设置切换风格）。
 3. **无隐私、安全防冲突**：
    - 本仓库公开托管，**绝不包含任何密码、PPPoE 账密、订阅链接或证书**；
    - 全新启动默认管理 IP 为 `192.168.100.254` 且默认关闭 LAN DHCP，天然支持 PVE 双 VM 蓝绿测试与零断网回滚。

@@ -1,0 +1,341 @@
+/* xos-vantage-mobile-v1 */
+/* ==========================================================================
+ * XOS 专属 Vantage 移动端视觉优化样式表（仅影响移动端窄屏，PC 端保持原貌）
+ * 1. 网络路径（≤ 700px）：三段从左到右横向精简拓扑（互联网 → 速率 → XOS → 分支）
+ * 2. 顶部状态栏（≤ 699px，有线路由）：一行四列（首卡微加宽「上行链路」+ 双速率）
+ * ========================================================================== */
+
+.vt-app .vt-mob-sub,
+.vt-app .vt-mob-title,
+.vt-app .vt-mob-cnt,
+.vt-app .vt-mob-port,
+.vt-app .vt-mob-rate,
+.vt-app .vt-chip-mhead,
+.vt-app .vt-chip-mval,
+.vt-app .vt-chip-msub {
+	display: none;
+}
+
+/* 1. 移动端「网络路径」：方案 A 三段从左到右横向精简拓扑 */
+@container vthero (max-width: 700px) {
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) {
+		grid-template-columns: minmax(64px, .88fr) minmax(54px, .78fr) minmax(74px, 1.04fr) minmax(88px, 1.26fr);
+		gap: 0;
+		min-height: 118px;
+		align-items: center;
+		padding: 4px 0 6px;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-gw,
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-ap {
+		justify-self: stretch;
+		min-width: 0;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		text-align: center;
+		gap: 3px;
+		padding: 8px 4px;
+		border-radius: 10px;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-gw .vt-node-ico,
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-ap .vt-node-ico {
+		width: 24px;
+		height: 24px;
+		border-radius: 7px;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-gw .vt-node-ico .vt-ico,
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-ap .vt-node-ico .vt-ico {
+		width: 14px;
+		height: 14px;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-gw .vt-node-body,
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-ap .vt-node-body {
+		width: 100%;
+		align-items: center;
+		gap: 1px;
+	}
+	/* 互联网节点：图标 + 互联网 + PPPoE */
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-gw .vt-node-kicker {
+		font-size: 11px;
+		font-weight: var(--vt-fw-semibold);
+		color: var(--vt-text);
+		text-transform: none;
+		letter-spacing: 0;
+		line-height: 1.25;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-gw .vt-node-title,
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-gw .vt-node-sub {
+		display: none;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-gw .vt-mob-sub {
+		display: block;
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 10px;
+		font-family: var(--vt-mono);
+		color: var(--vt-ok);
+		line-height: 1.2;
+	}
+	/* 居中实时速率连线区：下载在上、上传在下、中间流动粒子穿过 */
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-link-label {
+		display: grid;
+		grid-template-rows: minmax(0, 1fr) 12px minmax(0, 1fr);
+		grid-template-columns: minmax(0, 1fr);
+		justify-items: center;
+		align-self: stretch;
+		gap: 0;
+		padding: 0 2px;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-link-label .vt-link-down {
+		grid-row: 1;
+		align-self: end;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-link-label .vt-link-below {
+		grid-row: 3;
+		align-self: start;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-link-label .vt-link-rate {
+		padding: 0 2px;
+		gap: 1px;
+		background: transparent;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-link-label .vt-link-rate .vt-ico {
+		width: 10px;
+		height: 10px;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-link-label .vt-link-rate b,
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-link-label .vt-link-rate small,
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-link-label .vt-link-meta {
+		display: none;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-link-label .vt-link-down .vt-mob-rate {
+		display: inline;
+		font-size: 11px;
+		font-weight: var(--vt-fw-bold);
+		font-family: var(--vt-mono);
+		color: var(--vt-text);
+		line-height: 1.2;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-link-label .vt-link-up .vt-mob-rate {
+		display: inline;
+		font-size: 10px;
+		font-weight: var(--vt-fw-semibold);
+		font-family: var(--vt-mono);
+		color: var(--vt-text-2);
+		line-height: 1.2;
+	}
+	/* 本设备节点：图标 + 主机名 + IP */
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-ap .vt-node-kicker,
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-ap .vt-node-title,
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-ap .vt-node-sub:not(.vt-mono) {
+		display: none;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-ap .vt-mob-title {
+		display: block;
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 12px;
+		font-weight: var(--vt-fw-bold);
+		color: var(--vt-text);
+		line-height: 1.2;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-ap .vt-node-sub.vt-mono {
+		display: block;
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 9.5px;
+		letter-spacing: -.04em;
+		color: var(--vt-text-3);
+		line-height: 1.2;
+	}
+	/* 右侧分支：紧凑胶囊直连主路由 */
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-branches {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		gap: 7px;
+		padding: 0 0 0 20px;
+		min-width: 0;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-branch {
+		display: flex;
+		flex-direction: column;
+		gap: 7px;
+		min-width: 0;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-branch-wired > .vt-node-radio {
+		display: none;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-branch-wired > .vt-branch-ssids {
+		display: flex;
+		flex-direction: column;
+		gap: 7px;
+		padding-left: 0;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-branches .vt-node {
+		padding: 6px 7px;
+		min-width: 0;
+		width: 100%;
+		max-width: none;
+		border-radius: 8px;
+		justify-self: stretch;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-branches .vt-node-body {
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		gap: 4px;
+		width: 100%;
+	}
+	/* lan 胶囊 */
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-node-net .vt-node-kicker,
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-node-net .vt-node-sub {
+		display: none;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-node-net .vt-node-title {
+		font-size: 11px;
+		line-height: 1.25;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-node-net .vt-mob-sub {
+		display: block;
+		font-size: 9.5px;
+		color: var(--vt-text-3);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	/* 有线端口胶囊 */
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-branch-wired .vt-node-ssid .vt-node-title,
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-branch-wired .vt-node-ssid .vt-node-sub {
+		display: none;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-branch-wired .vt-node-ssid .vt-mob-port {
+		display: block;
+		font-size: 11px;
+		font-weight: var(--vt-fw-semibold);
+		color: var(--vt-text);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		line-height: 1.25;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-branch-wired .vt-node-ssid .vt-mob-cnt {
+		display: block;
+		flex: none;
+		font-size: 10px;
+		font-family: var(--vt-mono);
+		font-weight: var(--vt-fw-semibold);
+		color: var(--vt-accent-text);
+		white-space: nowrap;
+		line-height: 1.25;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-branch-wired .vt-node-ssid.vt-node-idle .vt-mob-cnt {
+		color: var(--vt-text-3);
+		font-weight: var(--vt-fw-regular);
+	}
+}
+
+/* 2. 移动端顶部 4 个状态模块：方案 A1 一行四列（首卡微加宽「上行链路」+ 双速率） */
+@container vt (max-width: 699px) {
+	.vt-app.vt-wired .vt-health {
+		grid-template-columns: 1.24fr 0.92fr 0.92fr 0.92fr;
+		gap: 6px;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip {
+		padding: 8px 4px 10px;
+		gap: 0;
+		justify-content: center;
+		text-align: center;
+		border-radius: 10px;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip:is(.vt-chip-k-uplink, .vt-chip-k-cpu) {
+		padding-bottom: 10px;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-ico,
+	.vt-app.vt-wired .vt-health .vt-chip-top,
+	.vt-app.vt-wired .vt-health .vt-chip-reason {
+		display: none;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-main {
+		align-items: center;
+		justify-content: space-between;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-mhead {
+		position: relative;
+		z-index: 1;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 3px;
+		font-size: 10px;
+		font-weight: var(--vt-fw-medium);
+		color: var(--vt-text-3);
+		line-height: 1.1;
+		white-space: nowrap;
+		max-width: 100%;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-mhead .vt-ico {
+		width: 11px;
+		height: 11px;
+		flex: none;
+		stroke-width: 2;
+	}
+	.vt-app.vt-wired .vt-health :is(.vt-chip-warn, .vt-chip-err) .vt-chip-mhead {
+		color: var(--vt-cc);
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-mval {
+		position: relative;
+		z-index: 1;
+		display: block;
+		margin-top: 6px;
+		font-size: 13px;
+		font-weight: var(--vt-fw-bold);
+		font-family: var(--vt-mono);
+		color: var(--vt-text);
+		line-height: 1.1;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		max-width: 100%;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-k-uplink .vt-chip-mval {
+		font-size: 12px;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-dn {
+		color: var(--vt-accent-text);
+		margin-right: 1px;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-msub {
+		position: relative;
+		z-index: 1;
+		display: block;
+		margin-top: 4px;
+		font-size: 9.5px;
+		font-family: var(--vt-mono);
+		color: var(--vt-text-3);
+		line-height: 1.1;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		max-width: 100%;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-viz {
+		z-index: 0;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-viz .vt-sk,
+	.vt-app.vt-wired .vt-health .vt-chip-viz .vt-spark {
+		height: 14px;
+		opacity: .55;
+		--vt-fill-op: .14;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-viz .vt-spark-line {
+		stroke-width: 1.2;
+	}
+}
+/* xos-vantage-mobile-v1-end */
