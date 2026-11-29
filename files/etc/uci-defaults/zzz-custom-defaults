@@ -60,4 +60,20 @@ for f in /usr/share/ucode/luci/template/themes/vantage/header.ut /usr/share/ucod
   fi
 done
 
+for f in /usr/share/ucode/luci/template/themes/glass/header.ut /usr/share/ucode/luci/template/themes/glass/sysauth.ut; do
+  if [ -f "$f" ] && ! grep -q "apple-touch-icon" "$f"; then
+    sed -i 's|<link rel="icon" href="{{ media }}/img/glass-logo.svg" type="image/svg+xml">|<link rel="icon" href="{{ media }}/img/glass-logo.svg" type="image/svg+xml">\n  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=xos2">|g' "$f"
+  fi
+done
+
+# 7. Vantage 概览页移动端支持一键按实时网速排序，且默认按实时网速降序排列
+if [ -f /www/luci-static/resources/view/vantage/overview.js ] && ! grep -q "sortQuick" /www/luci-static/resources/view/vantage/overview.js; then
+  sed -i \
+    -e "s|var SORT_KEY='vantage.sort.v1';var SORT_COLS={wifi:\['name','signal','ssid','rate','live','exp','time'\],wired:\['name','link','net','live','seen'\]};function readSorts(){var out={wifi:{key:'name',dir:1},wired:{key:'name',dir:1}},|var SORT_KEY='vantage.sort.v2';var SORT_COLS={wifi:['name','signal','ssid','rate','live','exp','time'],wired:['name','link','net','live','seen']};function readSorts(){var out={wifi:{key:'live',dir:-1},wired:{key:'live',dir:-1}},|g" \
+    -e "s|el.count=E('span',{'class':'vt-count vt-tn'});|el.sortQuick=E('button',{'type':'button','class':'vt-kind vt-kind-on','style':'height:26px;padding:0 10px;font-size:12px;border-radius:999px;border:1px solid var(--vt-line-2);background:var(--vt-surface-2,transparent);color:var(--vt-text);cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;','title':_('Sort by live speed or name'),'click':function(){var so=self.ui.sorts[self.ui.kind];self.setSort(so.key==='live'?'name':'live');}});el.count=E('span',{'class':'vt-count vt-tn'});|g" \
+    -e "s|tileHead('users',_('Clients'),\[el.kinds,el.count\])|tileHead('users',_('Clients'),[el.kinds,el.sortQuick,el.count])|g" \
+    -e "s|var headSig=off?'offline':ui.kind+' '+so.key+' '+so.dir;|if(el.sortQuick){el.sortQuick.hidden=off;if(!off){var sl=so.key==='live'?_('Live'):so.key==='name'?_('Device'):so.key;txt(el.sortQuick,sl+' '+(so.dir>0?'↑':'↓'));el.sortQuick.style.color=so.key==='live'?'var(--vt-accent-text)':'var(--vt-text-2)';}}var headSig=off?'offline':ui.kind+' '+so.key+' '+so.dir;|g" \
+    /www/luci-static/resources/view/vantage/overview.js
+fi
+
 exit 0
