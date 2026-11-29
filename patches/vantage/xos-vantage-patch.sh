@@ -77,11 +77,11 @@ EOF
 		fi
 	done
 
-	# 在主布局 header.ut 注入零闪烁 Standalone 判定与液态玻璃底栏控制脚本（不写死版本号，并追加 CSS 缓存刷新尾标）
+	# 在主布局 header.ut 注入移动端液态玻璃底栏控制脚本并刷新 CSS 缓存尾标（不写死版本号）
 	if [ -f /usr/share/ucode/luci/template/themes/vantage/header.ut ] && ! grep -q "xos-pwa-dock.js" /usr/share/ucode/luci/template/themes/vantage/header.ut; then
 		sed -i \
-			-e 's@<link rel="stylesheet" href="{{ media }}/vantage\.css@<script>if(navigator.standalone||(window.matchMedia\&\&matchMedia("(display-mode:standalone)").matches))document.documentElement.setAttribute("data-xos-standalone","true");</script><script defer src="{{ media }}/xos-pwa-dock.js?v=xos2"></script><link rel="stylesheet" href="{{ media }}/vantage.css@g' \
-			-e 's@vantage\.css?v=\([^"&]*\)"@vantage.css?v=\1\&xos=2"@g' \
+			-e 's@<link rel="stylesheet" href="{{ media }}/vantage\.css@<script defer src="{{ media }}/xos-pwa-dock.js?v=xos3"></script><link rel="stylesheet" href="{{ media }}/vantage.css@g' \
+			-e 's@vantage\.css?v=\([^"&]*\)"@vantage.css?v=\1\&xos=3"@g' \
 			/usr/share/ucode/luci/template/themes/vantage/header.ut
 	fi
 

@@ -1,15 +1,14 @@
 /* xos-vantage-pwa-dock-v1 */
 /* ==========================================================================
- * 1. 移动端二级菜单弹层滚动 Bug 修复与防穿透锁滚（所有手机模式生效）
- * 2. XOS 独立主屏幕 App（PWA Standalone）液态玻璃悬浮底栏 & 同源玻璃弹层（方案 1）
+ * XOS 移动端全场景液态玻璃悬浮底栏 & 同源玻璃弹层（风格 1 + 方案 1）
+ * 覆盖所有手机端（≤ 720px，含 Safari 网页与主屏幕独立 App），PC/平板保持原貌
  * ========================================================================== */
 @media (max-width: 720px) {
-	/* 修复弹层内容过长时的内部滚动与动态视口高度约束 */
+	/* 1. 弹层内部长列表滚动修复与防穿透锁滚 */
 	.vt-flyout {
 		display: flex;
 		flex-direction: column;
 		overflow: hidden;
-		max-height: min(64dvh, calc(100dvh - 144px));
 		overscroll-behavior: contain;
 	}
 	.vt-fly-list {
@@ -23,16 +22,15 @@
 	.vt-scrim {
 		touch-action: none;
 	}
-	/* 弹层打开时锁定背景页面滚动 */
 	html[data-xos-flyout="open"],
 	html[data-xos-flyout="open"] body {
 		overflow: hidden !important;
 		overscroll-behavior: none;
 	}
 
-	/* --- 以下仅在主屏幕独立 App（PWA Standalone）模式生效 --- */
-	html[data-xos-standalone="true"] .vt-rail,
-	html[data-xos-standalone="true"][data-rail="pinned"] .vt-rail {
+	/* 2. 液态玻璃悬浮底栏胶囊（浅色 / 暗黑双适配） */
+	.vt-rail,
+	html[data-rail="pinned"] .vt-rail {
 		left: 12px;
 		right: 12px;
 		bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
@@ -53,10 +51,8 @@
 		transition: transform .36s cubic-bezier(.22, 1, .36, 1), opacity .26s ease;
 		will-change: transform, opacity;
 	}
-
-	/* 暗黑模式液态玻璃材质 */
-	html[data-xos-standalone="true"][data-darkmode="true"] .vt-rail,
-	html[data-xos-standalone="true"][data-darkmode="true"][data-rail="pinned"] .vt-rail {
+	html[data-darkmode="true"] .vt-rail,
+	html[data-darkmode="true"][data-rail="pinned"] .vt-rail {
 		border: 1px solid rgba(255, 255, 255, .22);
 		outline: .5px solid rgba(0, 0, 0, .45);
 		background: linear-gradient(180deg, rgba(44, 49, 60, .66) 0%, rgba(24, 27, 34, .52) 100%);
@@ -68,30 +64,30 @@
 	}
 
 	/* 向下滚动浏览时微缩下沉隐藏（仿 Safari 底部栏） */
-	html[data-xos-standalone="true"][data-xos-dock="hidden"] .vt-rail,
-	html[data-xos-standalone="true"][data-xos-dock="hidden"][data-rail="pinned"] .vt-rail {
+	html[data-xos-dock="hidden"] .vt-rail,
+	html[data-xos-dock="hidden"][data-rail="pinned"] .vt-rail {
 		transform: translateY(calc(100% + env(safe-area-inset-bottom, 0px) + 28px)) scale(.90);
 		opacity: 0;
 		pointer-events: none;
 	}
 
 	/* 胶囊内部菜单项与隐藏滚动条 */
-	html[data-xos-standalone="true"] .vt-rail-list {
+	.vt-rail-list {
 		padding: 0;
 		gap: 2px;
 		border-radius: 999px;
 		scrollbar-width: none;
 	}
-	html[data-xos-standalone="true"] .vt-rail-list::-webkit-scrollbar {
+	.vt-rail-list::-webkit-scrollbar {
 		display: none;
 	}
-	html[data-xos-standalone="true"] .vt-rail-item {
+	.vt-rail-item {
 		flex: 1 0 58px;
 		max-width: 96px;
 		padding: 0;
 	}
-	html[data-xos-standalone="true"] .vt-rail-link,
-	html[data-xos-standalone="true"][data-rail="pinned"] .vt-rail-link {
+	.vt-rail-link,
+	html[data-rail="pinned"] .vt-rail-link {
 		height: 46px;
 		padding: 0 4px;
 		gap: 2px;
@@ -99,50 +95,50 @@
 		border: .5px solid transparent;
 		transition: background .22s ease, color .2s ease, box-shadow .22s ease, transform .15s ease;
 	}
-	html[data-xos-standalone="true"] .vt-rail-link:active {
+	.vt-rail-link:active {
 		transform: scale(.94);
 	}
-	html[data-xos-standalone="true"] .vt-rail-link svg {
+	.vt-rail-link svg {
 		width: 18px;
 		height: 18px;
 	}
-	html[data-xos-standalone="true"] .vt-rail-link .vt-rail-label,
-	html[data-xos-standalone="true"][data-rail="pinned"] .vt-rail-link .vt-rail-label {
+	.vt-rail-link .vt-rail-label,
+	html[data-rail="pinned"] .vt-rail-link .vt-rail-label {
 		font-size: 10px;
 		line-height: 1.1;
 	}
 
-	/* 选中态改为液态玻璃高光药丸，隐藏原版顶部小横杠 */
-	html[data-xos-standalone="true"] .vt-rail-item.is-active > .vt-rail-link::before {
+	/* 选中态液态玻璃高光药丸，隐藏原版顶部小横杠 */
+	.vt-rail-item.is-active > .vt-rail-link::before {
 		display: none;
 	}
-	html[data-xos-standalone="true"] .vt-rail-item.is-active > .vt-rail-link {
+	.vt-rail-item.is-active > .vt-rail-link {
 		color: var(--accent-text);
 		font-weight: 600;
 		border-color: rgba(255, 255, 255, .90);
 		background: linear-gradient(180deg, rgba(255, 255, 255, .88) 0%, rgba(255, 255, 255, .56) 100%);
 		box-shadow: 0 2px 8px rgba(53, 99, 233, .14), inset 0 1px 0 rgba(255, 255, 255, .96);
 	}
-	html[data-xos-standalone="true"][data-darkmode="true"] .vt-rail-item.is-active > .vt-rail-link {
+	html[data-darkmode="true"] .vt-rail-item.is-active > .vt-rail-link {
 		border-color: rgba(255, 255, 255, .24);
 		background: linear-gradient(180deg, rgba(255, 255, 255, .20) 0%, rgba(255, 255, 255, .09) 100%);
 		box-shadow: 0 2px 10px rgba(0, 0, 0, .30), inset 0 1px 0 rgba(255, 255, 255, .30);
 	}
-	html[data-xos-standalone="true"] .vt-rail-item.is-open > .vt-rail-link:not(:active) {
+	.vt-rail-item.is-open > .vt-rail-link:not(:active) {
 		background: rgba(128, 128, 128, .12);
 	}
 
-	/* 方案 1：同源液态玻璃悬浮弹层 & 轻雾景深蒙版 */
-	html[data-xos-standalone="true"] .vt-scrim {
+	/* 3. 同源液态玻璃悬浮弹层 & 轻雾景深蒙版（方案 1） */
+	.vt-scrim {
 		background: rgba(15, 23, 42, .16);
 		backdrop-filter: blur(2.5px);
 		-webkit-backdrop-filter: blur(2.5px);
 		transition: opacity .22s ease;
 	}
-	html[data-xos-standalone="true"][data-darkmode="true"] .vt-scrim {
+	html[data-darkmode="true"] .vt-scrim {
 		background: rgba(0, 0, 0, .36);
 	}
-	html[data-xos-standalone="true"] .vt-flyout {
+	.vt-flyout {
 		left: 12px;
 		right: 12px;
 		bottom: calc(env(safe-area-inset-bottom, 0px) + 74px);
@@ -161,7 +157,7 @@
 		transform-origin: bottom center;
 		animation: xos-fly-pop .26s cubic-bezier(.22, 1, .36, 1);
 	}
-	html[data-xos-standalone="true"][data-darkmode="true"] .vt-flyout {
+	html[data-darkmode="true"] .vt-flyout {
 		border: 1px solid rgba(255, 255, 255, .22);
 		outline: .5px solid rgba(0, 0, 0, .48);
 		background: linear-gradient(180deg, rgba(40, 45, 56, .76) 0%, rgba(22, 25, 32, .68) 100%);
@@ -175,75 +171,73 @@
 		from { opacity: 0; transform: translateY(14px) scale(.94); }
 		to   { opacity: 1; transform: none; }
 	}
-	html[data-xos-standalone="true"] .vt-fly-head {
+	.vt-fly-head {
 		position: relative;
 		height: 44px;
 		padding: 10px 16px 4px;
 		border-bottom: .5px solid rgba(15, 23, 42, .08);
 	}
-	html[data-xos-standalone="true"][data-darkmode="true"] .vt-fly-head {
+	html[data-darkmode="true"] .vt-fly-head {
 		border-bottom-color: rgba(255, 255, 255, .10);
 	}
-	html[data-xos-standalone="true"] .vt-fly-head::before {
+	.vt-fly-head::before {
 		top: 7px;
 		width: 34px;
 		height: 3.5px;
 		margin-left: -17px;
 		background: color-mix(in srgb, var(--text) 20%, transparent);
 	}
-	html[data-xos-standalone="true"] .vt-fly-list {
+	.vt-fly-list {
 		padding: 6px;
 		scrollbar-width: none;
 	}
-	html[data-xos-standalone="true"] .vt-fly-list::-webkit-scrollbar {
+	.vt-fly-list::-webkit-scrollbar {
 		display: none;
 	}
-	html[data-xos-standalone="true"] .vt-fly-link {
+	.vt-fly-link {
 		min-height: 40px;
 		padding: 7px 12px;
 		border-radius: 12px;
 		transition: background .15s ease, color .15s ease;
 	}
-	html[data-xos-standalone="true"] .vt-fly-link:hover,
-	html[data-xos-standalone="true"] .vt-fly-link:active {
+	.vt-fly-link:hover,
+	.vt-fly-link:active {
 		background: rgba(15, 23, 42, .06);
 	}
-	html[data-xos-standalone="true"][data-darkmode="true"] .vt-fly-link:hover,
-	html[data-xos-standalone="true"][data-darkmode="true"] .vt-fly-link:active {
+	html[data-darkmode="true"] .vt-fly-link:hover,
+	html[data-darkmode="true"] .vt-fly-link:active {
 		background: rgba(255, 255, 255, .08);
 	}
-	html[data-xos-standalone="true"] .vt-fly-link[aria-current] {
+	.vt-fly-link[aria-current] {
 		background: rgba(53, 99, 233, .13);
 		color: var(--accent-text);
 		font-weight: 600;
 	}
-	html[data-xos-standalone="true"][data-darkmode="true"] .vt-fly-link[aria-current] {
+	html[data-darkmode="true"] .vt-fly-link[aria-current] {
 		background: rgba(91, 135, 255, .20);
 	}
-	html[data-xos-standalone="true"] .vt-fly-sub {
+	.vt-fly-sub {
 		margin: 2px 0 6px 18px;
 		border-left-color: rgba(15, 23, 42, .12);
 	}
-	html[data-xos-standalone="true"][data-darkmode="true"] .vt-fly-sub {
+	html[data-darkmode="true"] .vt-fly-sub {
 		border-left-color: rgba(255, 255, 255, .14);
 	}
-	html[data-xos-standalone="true"] .vt-fly-sub a {
+	.vt-fly-sub a {
 		padding: 7px 12px;
 		border-radius: 0 10px 10px 0;
 	}
 
-	/* 页面底部留白适配悬浮胶囊 */
-	html[data-xos-standalone="true"] .vt-frame,
-	html[data-xos-standalone="true"][data-rail="pinned"] .vt-frame {
+	/* 4. 页面底部留白与「保存并应用」操作栏联动避让 */
+	.vt-frame,
+	html[data-rail="pinned"] .vt-frame {
 		padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
 	}
-
-	/* 「保存并应用」操作栏随底栏隐藏顺滑下沉 */
-	html[data-xos-standalone="true"] .cbi-page-actions {
+	.cbi-page-actions {
 		bottom: calc(env(safe-area-inset-bottom, 0px) + 72px);
 		transition: bottom .36s cubic-bezier(.22, 1, .36, 1);
 	}
-	html[data-xos-standalone="true"][data-xos-dock="hidden"] .cbi-page-actions {
+	html[data-xos-dock="hidden"] .cbi-page-actions {
 		bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
 	}
 }

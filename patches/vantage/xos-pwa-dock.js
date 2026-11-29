@@ -1,10 +1,7 @@
 'use strict';
-/* XOS 移动端弹层防穿透锁滚 + PWA Standalone 液态玻璃底栏滚动自动隐藏/浮现控制器 */
+/* XOS 移动端弹层防穿透锁滚 + 液态玻璃悬浮底栏滚动自动隐藏/浮现控制器 */
 (function () {
 	var root = document.documentElement;
-	var isStandalone = (window.navigator && window.navigator.standalone === true) ||
-		(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-	if (isStandalone) root.setAttribute('data-xos-standalone', 'true');
 
 	/* =====================================================================
 	 * 1. 二级菜单弹层（#vt-flyout）背景锁滚与 iOS 触摸防穿透拦截（全移动端生效）
@@ -107,10 +104,8 @@
 	}
 
 	/* =====================================================================
-	 * 2. PWA Standalone 独立 App 液态玻璃底栏滚动自动隐藏/浮现
+	 * 2. 全移动端（≤ 720px）液态玻璃底栏滚动自动隐藏/浮现
 	 * ===================================================================== */
-	if (!isStandalone) return;
-
 	var hidden = false;
 	var lastY = window.scrollY || 0;
 	var accum = 0;
