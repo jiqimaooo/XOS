@@ -217,11 +217,12 @@ jobs:
 
           rm -rf /tmp/work/files
           cp -a files /tmp/work/files
-          mkdir -p /tmp/work/files/usr/libexec/xos/vantage
+          mkdir -p /tmp/work/files/usr/libexec/xos/vantage /tmp/work/files/usr/libexec/xos/luci-remember
           cp -a patches/vantage/xos-vantage-patch.sh patches/vantage/mobile-overrides.css /tmp/work/files/usr/libexec/xos/vantage/
+          cp -a patches/luci-remember/xos-luci-remember.sh /tmp/work/files/usr/libexec/xos/luci-remember/
           sed -i "s|__DEFAULT_LAN_IP__|${DEFAULT_LAN_IP}|g" /tmp/work/files/etc/uci-defaults/zzz-custom-defaults
           sed -i "s|__DISABLE_INITIAL_DHCP__|${DISABLE_INITIAL_DHCP}|g" /tmp/work/files/etc/uci-defaults/zzz-custom-defaults
-          chmod +x /tmp/work/files/etc/uci-defaults/zzz-custom-defaults /tmp/work/files/etc/uci-defaults/zzz-xos-vantage-patch /tmp/work/files/usr/libexec/xos/vantage/xos-vantage-patch.sh
+          chmod +x /tmp/work/files/etc/uci-defaults/zzz-custom-defaults /tmp/work/files/etc/uci-defaults/zzz-xos-vantage-patch /tmp/work/files/etc/uci-defaults/zzz-xos-luci-remember /tmp/work/files/usr/libexec/xos/vantage/xos-vantage-patch.sh /tmp/work/files/usr/libexec/xos/luci-remember/xos-luci-remember.sh
 
           # 放入本地 APK 并规范文件名为 ${name}-${version}.apk
           mkdir -p /tmp/work/ib/packages

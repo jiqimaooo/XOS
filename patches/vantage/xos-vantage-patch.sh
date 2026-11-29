@@ -132,6 +132,11 @@ EOF
 	fi
 
 	echo "[XOS-Vantage] 补丁应用完成。"
+
+	# 若安装了保持登录独立补丁，确保登录页复选框在重新应用模板后依然保留
+	if [ -x /usr/libexec/xos/luci-remember/xos-luci-remember.sh ]; then
+		/usr/libexec/xos/luci-remember/xos-luci-remember.sh >/dev/null 2>&1 || true
+	fi
 }
 
 case "${1:-}" in

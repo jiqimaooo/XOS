@@ -1,0 +1,8 @@
+#!/bin/sh
+# 每次全新刷机或保留配置升级固件后的首次开机，自动应用 XOS「30 天滑动保持登录」补丁
+
+if [ -x /usr/libexec/xos/luci-remember/xos-luci-remember.sh ]; then
+	/usr/libexec/xos/luci-remember/xos-luci-remember.sh
+fi
+
+exit 0
