@@ -77,17 +77,59 @@ jobs:
           ./scripts/feeds update luci
           ./scripts/feeds install luci-base
 
-          # 拉取外部插件源码（mosdns 二进制直接复用 ImmortalWrt 官方源的 mosdns，大幅提速）
+          # 拉取外部插件源码
           git clone --depth=1 -b v5 https://github.com/sbwml/luci-app-mosdns.git package/custom-mosdns
-          rm -rf package/custom-mosdns/mosdns
           git clone --depth=1 https://github.com/gdy666/luci-app-lucky.git package/custom-lucky
           git clone --depth=1 https://github.com/linkease/istore.git package/custom-istore
+
+          # 使用官方静态编译的 mosdns v5.3.4 二进制打包成无冲突的 mosdns-5.3.4-r15.apk
+          # （避免在 SDK 中花 40 分钟编 golang/host，同时避免与官方源 mosdns-5.3.3 的 /etc/init.d/mosdns 冲突）
+          mkdir -p /tmp/work/mosdns-bin
+          curl -fSL -o /tmp/work/mosdns.zip https://github.com/IrineSistiana/mosdns/releases/download/v5.3.4/mosdns-linux-amd64.zip
+          unzip -o /tmp/work/mosdns.zip -d /tmp/work/mosdns-bin
+          chmod +x /tmp/work/mosdns-bin/mosdns
+          file /tmp/work/mosdns-bin/mosdns
+
+          cat <<'EOF' > package/custom-mosdns/mosdns/Makefile
+          include $(TOPDIR)/rules.mk
+
+          PKG_NAME:=mosdns
+          PKG_VERSION:=5.3.4
+          PKG_RELEASE:=15
+          PKG_LICENSE:=GPL-3.0
+
+          include $(INCLUDE_DIR)/package.mk
+
+          define Package/mosdns
+            SECTION:=net
+            CATEGORY:=Network
+            SUBMENU:=IP Addresses and Names
+            TITLE:=A plug-in DNS forwarder/splitter
+            URL:=https://github.com/IrineSistiana/mosdns
+            DEPENDS:=+ca-bundle
+          endef
+
+          define Build/Prepare
+          	mkdir -p $(PKG_BUILD_DIR)
+          endef
+
+          define Build/Compile
+          endef
+
+          define Package/mosdns/install
+          	$(INSTALL_DIR) $(1)/usr/bin
+          	$(INSTALL_BIN) /tmp/work/mosdns-bin/mosdns $(1)/usr/bin/mosdns
+          endef
+
+          $(eval $(call BuildPackage,mosdns))
+          EOF
 
           make defconfig
 
           # 仅编译所需的轻量第三方插件
           PKGS="
             package/custom-mosdns/geo2txt/compile
+            package/custom-mosdns/mosdns/compile
             package/custom-mosdns/luci-app-mosdns/compile
             package/custom-lucky/lucky/compile
             package/custom-lucky/luci-app-lucky/compile
@@ -105,6 +147,7 @@ jobs:
           # 收集编译生成的 .apk 文件
           find bin/packages -type f -name '*.apk' \( \
             -name 'geo2txt*.apk' -o \
+            -name 'mosdns*.apk' -o \
             -name 'luci-app-mosdns*.apk' -o \
             -name 'luci-i18n-mosdns-zh-cn*.apk' -o \
             -name 'lucky*.apk' -o \
