@@ -11,7 +11,7 @@
 2. **现代高颜值界面与实时仪表盘**：
    - 默认搭载 **[Vantage](https://github.com/anothaDev/luci-theme-vantage)** 全站现代主题 + 实时网络拓扑/健康体检/网速曲线/单设备流量仪表盘（完整简体中文）；
    - 所有自定义增强补丁均采用独立文件夹隔离管理，不侵入系统核心配置，支持在线升级后一键重打与 `--restore` 无损还原：
-     - [`patches/vantage/`](./patches/vantage/README.md)：XOS 品牌图标、移动端网速排序、横向网络路径、顶部一行四列毛玻璃状态卡；
+     - [`patches/vantage/`](./patches/vantage/README.md)：XOS 品牌图标、移动端网速排序、横向网络路径、顶部一行四列毛玻璃状态卡、主屏幕 PWA 液态玻璃悬浮底栏；
      - [`patches/luci-remember/`](./patches/luci-remember/README.md)：LuCI「30 天滑动保持登录」补丁（解决 iOS 主屏幕 / macOS 程序坞反复重输密码问题）。
    - 同时保留 **Glass / Argon 主题**（随时可在系统设置切换风格）。
 3. **无隐私、安全防冲突**：

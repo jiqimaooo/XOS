@@ -9,9 +9,13 @@ set -e
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 CSS_PATCH="${SCRIPT_DIR}/mobile-overrides.css"
+DOCK_CSS_PATCH="${SCRIPT_DIR}/pwa-dock.css"
+DOCK_JS_SRC="${SCRIPT_DIR}/xos-pwa-dock.js"
 
 OVERVIEW_JS="/www/luci-static/resources/view/vantage/overview.js"
 APP_CSS="/www/luci-static/resources/vantage/app.css"
+VANTAGE_CSS="/www/luci-static/vantage/vantage.css"
+DOCK_JS_DST="/www/luci-static/vantage/xos-pwa-dock.js"
 LOGO_SVG="/www/luci-static/vantage/logo.svg"
 VANTAGE_TPLS="/usr/share/ucode/luci/template/themes/vantage/header.ut /usr/share/ucode/luci/template/themes/vantage/sysauth.ut"
 GLASS_TPLS="/usr/share/ucode/luci/template/themes/glass/header.ut /usr/share/ucode/luci/template/themes/glass/sysauth.ut"
@@ -40,7 +44,9 @@ restore_one() {
 do_restore() {
 	restore_one "$OVERVIEW_JS"
 	restore_one "$APP_CSS"
+	restore_one "$VANTAGE_CSS"
 	restore_one "$LOGO_SVG"
+	rm -f "$DOCK_JS_DST"
 	for f in $VANTAGE_TPLS $GLASS_TPLS; do
 		restore_one "$f"
 	done
@@ -65,8 +71,16 @@ EOF
 				-e 's|cx="23" cy="10.5"|cx="22" cy="10"|g' \
 				-e 's|<link rel="icon" href="{{ media }}/logo.svg" type="image/svg+xml">|<link rel="icon" href="{{ media }}/logo.svg?v=xos" type="image/svg+xml"><link rel="icon" type="image/png" sizes="180x180" href="{{ media }}/xos-icon.png?v=xos2"><link rel="apple-touch-icon" sizes="180x180" href="{{ media }}/apple-touch-icon-xos.png?v=xos2">|g' \
 				"$f"
+			if ! grep -q "apple-mobile-web-app-capable" "$f"; then
+				sed -i 's@<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">@<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="XOS"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f7f9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111317"><link rel="manifest" href="{{ media }}/manifest-xos.json?v=xos1">@g' "$f"
+			fi
 		fi
 	done
+
+	# 在主布局 header.ut 注入零闪烁 Standalone 判定与液态玻璃底栏控制脚本（不写死版本号）
+	if [ -f /usr/share/ucode/luci/template/themes/vantage/header.ut ] && ! grep -q "xos-pwa-dock.js" /usr/share/ucode/luci/template/themes/vantage/header.ut; then
+		sed -i 's@<link rel="stylesheet" href="{{ media }}/vantage\.css@<script>if(navigator.standalone||(window.matchMedia\&\&matchMedia("(display-mode:standalone)").matches))document.documentElement.setAttribute("data-xos-standalone","true");</script><script defer src="{{ media }}/xos-pwa-dock.js?v=xos1"></script><link rel="stylesheet" href="{{ media }}/vantage.css@g' /usr/share/ucode/luci/template/themes/vantage/header.ut
+	fi
 
 	for f in $GLASS_TPLS; do
 		if [ -f "$f" ] && ! grep -q "apple-touch-icon" "$f"; then
@@ -129,6 +143,20 @@ EOF
 		fi
 		printf '\n' >> "$APP_CSS"
 		cat "$CSS_PATCH" >> "$APP_CSS"
+	fi
+
+	# 4. vantage.css 独立主屏幕 App（PWA）液态玻璃底栏样式 + 滚动控制器
+	if [ -f "$DOCK_JS_SRC" ] && [ -d /www/luci-static/vantage ]; then
+		cp -f "$DOCK_JS_SRC" "$DOCK_JS_DST"
+		chmod 644 "$DOCK_JS_DST"
+	fi
+	if [ -f "$VANTAGE_CSS" ] && [ -f "$DOCK_CSS_PATCH" ]; then
+		backup_once "$VANTAGE_CSS"
+		if grep -q "xos-vantage-pwa-dock-v1" "$VANTAGE_CSS"; then
+			sed -i '/\/\* xos-vantage-pwa-dock-v1 \*\//,/\/\* xos-vantage-pwa-dock-v1-end \*\//d' "$VANTAGE_CSS"
+		fi
+		printf '\n' >> "$VANTAGE_CSS"
+		cat "$DOCK_CSS_PATCH" >> "$VANTAGE_CSS"
 	fi
 
 	echo "[XOS-Vantage] 补丁应用完成。"

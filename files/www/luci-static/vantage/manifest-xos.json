@@ -1,0 +1,17 @@
+{
+  "name": "XOS",
+  "short_name": "XOS",
+  "start_url": "/cgi-bin/luci/admin/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#111317",
+  "icons": [
+    {
+      "src": "/luci-static/vantage/apple-touch-icon-xos.png?v=xos2",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
