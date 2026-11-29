@@ -55,6 +55,7 @@ for f in /usr/share/ucode/luci/template/themes/vantage/header.ut /usr/share/ucod
       -e 's|d="M9 10.5 16 22"|d="M10 10 22 22"|g' \
       -e 's|d="M16 22 23 10.5"|d="M10 22 22 10"|g' \
       -e 's|cx="23" cy="10.5"|cx="22" cy="10"|g' \
+      -e 's|<link rel="icon" href="{{ media }}/logo.svg" type="image/svg+xml">|<link rel="icon" href="{{ media }}/logo.svg?v=xos" type="image/svg+xml"><link rel="icon" type="image/png" href="{{ media }}/xos-icon.png?v=xos"><link rel="apple-touch-icon" href="{{ media }}/xos-icon.png?v=xos">|g' \
       "$f"
   fi
 done
