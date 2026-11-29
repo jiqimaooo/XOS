@@ -1,4 +1,4 @@
-name: Build ImmortalWrt x86_64
+name: Build XOS (ImmortalWrt x86_64)
 
 on:
   workflow_dispatch:
@@ -75,20 +75,17 @@ jobs:
           tar --zstd -xf /tmp/sdk.tar.zst -C /tmp/work/sdk --strip-components=1
           rm -f /tmp/sdk.tar.zst
 
-      - name: Compile external packages with official SDK (MosDNS LuCI, Lucky, iStore)
+      - name: Compile external packages with official SDK (MosDNS, Lucky, iStore)
         working-directory: /tmp/work/sdk
         run: |
-          # 只更新 luci feed 以提供 luci.mk / po2lmo，避免触发全量重编 golang/openssl/curl 等官方依赖
           ./scripts/feeds update luci
           ./scripts/feeds install luci-base
 
-          # 拉取外部插件源码
           git clone --depth=1 -b v5 https://github.com/sbwml/luci-app-mosdns.git package/custom-mosdns
           git clone --depth=1 https://github.com/gdy666/luci-app-lucky.git package/custom-lucky
           git clone --depth=1 https://github.com/linkease/istore.git package/custom-istore
 
-          # 使用 GitHub 主机 Go 快速交叉编译带 sbwml 全套补丁的 mosdns v5.3.4-r15（支持 stats_api / adblock_set / log.size）
-          # 既只需 ~20 秒（不用编 40 分钟 SDK golang/host），又 100% 兼容 luci-app-mosdns v5 且无 /etc/init.d/mosdns 冲突
+          # 使用宿主机 Go 快速交叉编译带 sbwml 全套补丁的 mosdns v5.3.4-r15（支持 stats_api / adblock_set / log.size）
           mkdir -p /tmp/work/mosdns-src /tmp/work/mosdns-bin
           curl -fSL -o /tmp/work/mosdns.tar.gz https://codeload.github.com/IrineSistiana/mosdns/tar.gz/v5.3.4
           tar -xzf /tmp/work/mosdns.tar.gz -C /tmp/work/mosdns-src --strip-components=1
@@ -135,7 +132,6 @@ jobs:
 
           make defconfig
 
-          # 仅编译所需的轻量第三方插件
           PKGS="
             package/custom-mosdns/geo2txt/compile
             package/custom-mosdns/mosdns/compile
@@ -153,7 +149,6 @@ jobs:
             make "$target" -j"$(nproc)" || make "$target" -j1 V=s
           done
 
-          # 收集编译生成的 .apk 文件
           find bin/packages -type f -name '*.apk' \( \
             -name 'geo2txt*.apk' -o \
             -name 'mosdns*.apk' -o \
@@ -172,8 +167,9 @@ jobs:
           echo "=== SDK compiled APKs ==="
           ls -lh /tmp/work/custom-apks/
 
-      - name: Download prebuilt Bandix APKs (x86_64 + LuCI + zh-cn)
+      - name: Download prebuilt Bandix & Vantage APKs
         run: |
+          # 1. Bandix (x86_64 + LuCI + zh-cn)
           BANDIX_URL=$(curl -fsSL https://api.github.com/repos/timsaya/openwrt-bandix/releases/latest \
             | jq -r '.assets[] | select(.name | test("^bandix-.*_x86_64\\.apk$")) | .browser_download_url' | head -n1)
           LUCI_BANDIX_URL=$(curl -fsSL https://api.github.com/repos/timsaya/luci-app-bandix/releases/latest \
@@ -181,34 +177,43 @@ jobs:
           LUCI_BANDIX_ZH_URL=$(curl -fsSL https://api.github.com/repos/timsaya/luci-app-bandix/releases/latest \
             | jq -r '.assets[] | select(.name | test("^luci-i18n-bandix-zh-cn-.*_all\\.apk$")) | .browser_download_url' | head -n1)
 
-          echo "BANDIX_URL=$BANDIX_URL"
-          echo "LUCI_BANDIX_URL=$LUCI_BANDIX_URL"
-          echo "LUCI_BANDIX_ZH_URL=$LUCI_BANDIX_ZH_URL"
-
           test -n "$BANDIX_URL" && curl -fSL -o "/tmp/work/custom-apks/$(basename "$BANDIX_URL")" "$BANDIX_URL"
           test -n "$LUCI_BANDIX_URL" && curl -fSL -o "/tmp/work/custom-apks/$(basename "$LUCI_BANDIX_URL")" "$LUCI_BANDIX_URL"
-          if [ -n "$LUCI_BANDIX_ZH_URL" ]; then
-            curl -fSL -o "/tmp/work/custom-apks/$(basename "$LUCI_BANDIX_ZH_URL")" "$LUCI_BANDIX_ZH_URL"
-          fi
+          [ -n "$LUCI_BANDIX_ZH_URL" ] && curl -fSL -o "/tmp/work/custom-apks/$(basename "$LUCI_BANDIX_ZH_URL")" "$LUCI_BANDIX_ZH_URL"
+
+          # 2. Vantage (Theme + Dashboard + Traffic + zh-cn)
+          VANTAGE_JSON=$(curl -fsSL https://api.github.com/repos/anothaDev/luci-theme-vantage/releases/latest)
+          for pat in \
+            '^luci-theme-vantage-[0-9].*\.apk$' \
+            '^luci-app-vantage-[0-9].*\.apk$' \
+            '^luci-app-vantage-traffic-[0-9].*\.apk$' \
+            '^luci-i18n-vantage-theme-zh-cn-.*\.apk$' \
+            '^luci-i18n-vantage-zh-cn-.*\.apk$' \
+            '^luci-i18n-vantage-traffic-zh-cn-.*\.apk$'; do
+            url=$(echo "$VANTAGE_JSON" | jq -r --arg p "$pat" '.assets[] | select(.name | test($p)) | .browser_download_url' | head -n1)
+            if [ -n "$url" ]; then
+              echo "Downloading Vantage: $(basename "$url")"
+              curl -fSL -o "/tmp/work/custom-apks/$(basename "$url")" "$url"
+            fi
+          done
 
           echo "=== All custom APKs ==="
           ls -lh /tmp/work/custom-apks/
 
-      - name: Build final firmware images with official ImageBuilder
+      - name: Build final XOS firmware images with official ImageBuilder
         run: |
           curl -fSL -o /tmp/ib.tar.zst "$BASE_URL/${{ steps.discover.outputs.ib_file }}"
           mkdir -p /tmp/work/ib
           tar --zstd -xf /tmp/ib.tar.zst -C /tmp/work/ib --strip-components=1
           rm -f /tmp/ib.tar.zst
 
-          # 准备自定义根目录文件并注入防冲突默认值
           rm -rf /tmp/work/files
           cp -a files /tmp/work/files
           sed -i "s|__DEFAULT_LAN_IP__|${DEFAULT_LAN_IP}|g" /tmp/work/files/etc/uci-defaults/zzz-custom-defaults
           sed -i "s|__DISABLE_INITIAL_DHCP__|${DISABLE_INITIAL_DHCP}|g" /tmp/work/files/etc/uci-defaults/zzz-custom-defaults
           chmod +x /tmp/work/files/etc/uci-defaults/zzz-custom-defaults
 
-          # 放入自编译及下载的自定义 .apk，并按 apk 内部真实 name-version 规范文件名（解决 bandix 后缀不匹配问题）
+          # 放入本地 APK 并规范文件名为 ${name}-${version}.apk
           mkdir -p /tmp/work/ib/packages
           for f in /tmp/work/custom-apks/*.apk; do
             base=$(basename "$f")
@@ -224,12 +229,17 @@ jobs:
             cp -v "$f" "/tmp/work/ib/packages/${target_name}"
           done
 
-          # 读取官方包清单 + 外部包名
           OFFICIAL_PKGS=$(grep -vE '^\s*(#|$)' packages.txt | tr '\n' ' ')
-          EXTRA_PKGS="mosdns geo2txt luci-app-mosdns lucky luci-app-lucky taskd luci-lib-taskd luci-lib-xterm luci-app-store bandix luci-app-bandix"
+          EXTRA_PKGS="mosdns geo2txt luci-app-mosdns lucky luci-app-lucky taskd luci-lib-taskd luci-lib-xterm luci-app-store bandix luci-app-bandix luci-theme-vantage luci-app-vantage luci-app-vantage-traffic"
 
-          # 如果存在中文语言包则一并加入
-          for i18n in luci-i18n-mosdns-zh-cn luci-i18n-lucky-zh-cn luci-i18n-store-zh-cn luci-i18n-bandix-zh-cn; do
+          for i18n in \
+            luci-i18n-mosdns-zh-cn \
+            luci-i18n-lucky-zh-cn \
+            luci-i18n-store-zh-cn \
+            luci-i18n-bandix-zh-cn \
+            luci-i18n-vantage-theme-zh-cn \
+            luci-i18n-vantage-zh-cn \
+            luci-i18n-vantage-traffic-zh-cn; do
             if ls /tmp/work/ib/packages/${i18n}*.apk >/dev/null 2>&1; then
               EXTRA_PKGS="$EXTRA_PKGS $i18n"
             fi
@@ -240,7 +250,6 @@ jobs:
           echo "$ALL_PKGS"
 
           cd /tmp/work/ib
-          # 仅生成 PVE 需要的 squashfs (.img.gz / .qcow2)，跳过耗时的 ext4/vdi/vmdk/vhdx/iso
           sed -i \
             -e 's/^CONFIG_TARGET_ROOTFS_EXT4FS=y/# CONFIG_TARGET_ROOTFS_EXT4FS is not set/' \
             -e 's/^CONFIG_VDI_IMAGES=y/# CONFIG_VDI_IMAGES is not set/' \
@@ -256,31 +265,35 @@ jobs:
             ROOTFS_PARTSIZE="$ROOTFS_MB"
 
           mkdir -p /tmp/work/output
-          cp -v bin/targets/x86/64/immortalwrt-*-squashfs-combined*.img.gz /tmp/work/output/
-          cp -v bin/targets/x86/64/immortalwrt-*.manifest /tmp/work/output/ || true
+          for img in bin/targets/x86/64/immortalwrt-*-squashfs-combined*.img.gz; do
+            out_name=$(basename "$img" | sed 's/^immortalwrt-/XOS-/')
+            cp -v "$img" "/tmp/work/output/${out_name}"
+          done
+          cp -v bin/targets/x86/64/immortalwrt-*.manifest /tmp/work/output/XOS-${IMM_VER}-x86-64.manifest || true
           (cd /tmp/work/output && sha256sum *.img.gz > sha256sums.txt)
           ls -lh /tmp/work/output/
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: immortalwrt-${{ env.IMM_VER }}-x86_64
+          name: XOS-${{ env.IMM_VER }}-x86_64
           path: /tmp/work/output/*
           retention-days: 30
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ env.IMM_VER }}-${{ github.run_number }}
-          name: ImmortalWrt ${{ env.IMM_VER }} x86_64 (#${{ github.run_number }})
+          tag_name: XOS-v${{ env.IMM_VER }}-${{ github.run_number }}
+          name: XOS v${{ env.IMM_VER }} x86_64 (#${{ github.run_number }})
           body: |
-            ## 固件信息
-            - **基础版本**：ImmortalWrt `${{ env.IMM_VER }}` (`x86/64`，纯净官方内核)
+            ## XOS 固件信息
+            - **底层版本**：ImmortalWrt `${{ env.IMM_VER }}` (`x86/64`，纯净官方内核)
+            - **默认界面**：Vantage 现代主题 + 实时仪表盘 + 单设备流量监控（完整简体中文）
             - **根分区大小**：`${{ env.ROOTFS_MB }} MB`
             - **全新启动默认 IP**：`${{ env.DEFAULT_LAN_IP }}`（初始 DHCP 关闭：`${{ env.DISABLE_INITIAL_DHCP }}`）
             - **镜像说明**：
-              - `squashfs-combined.img.gz`：传统 SeaBIOS 虚拟机（对应当前 PVE VM100）
-              - `squashfs-combined-efi.img.gz`：UEFI / OVMF 虚拟机
+              - `XOS-*-squashfs-combined.img.gz`：传统 SeaBIOS 虚拟机
+              - `XOS-*-squashfs-combined-efi.img.gz`：UEFI / OVMF 虚拟机
           files: |
             /tmp/work/output/*.img.gz
             /tmp/work/output/*.manifest

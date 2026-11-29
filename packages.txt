@@ -1,4 +1,4 @@
-# ImmortalWrt 25.12.x x86/64 官方源软件包清单
+# XOS (ImmortalWrt 25.12.x x86/64) 官方源软件包清单
 # 以 # 开头的注释和空行会被自动忽略
 
 # === 基础中文与 LuCI 核心 ===
@@ -8,13 +8,15 @@ luci-i18n-base-zh-cn
 luci-i18n-firewall-zh-cn
 luci-i18n-package-manager-zh-cn
 
-# === 首页仪表盘与流量统计 ===
-luci-mod-dashboard
-luci-i18n-dashboard-zh-cn
+# === Vantage 仪表盘官方底层依赖 ===
+ucode-mod-nl80211
+ucode-mod-rtnl
+
+# === 带宽与流量统计 ===
 luci-app-nlbwmon
 luci-i18n-nlbwmon-zh-cn
 
-# === 主题与换肤 ===
+# === 备用换肤主题（Argon，主默认主题为 Vantage） ===
 luci-theme-argon
 luci-app-argon-config
 luci-i18n-argon-config-zh-cn
