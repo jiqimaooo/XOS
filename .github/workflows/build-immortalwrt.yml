@@ -70,26 +70,24 @@ jobs:
           tar --zstd -xf /tmp/sdk.tar.zst -C /tmp/work/sdk --strip-components=1
           rm -f /tmp/sdk.tar.zst
 
-      - name: Compile external packages with official SDK (MosDNS, Lucky, iStore)
+      - name: Compile external packages with official SDK (MosDNS LuCI, Lucky, iStore)
         working-directory: /tmp/work/sdk
         run: |
-          ./scripts/feeds update -a
-          ./scripts/feeds install -a
+          # 只更新 luci feed 以提供 luci.mk / po2lmo，避免触发全量重编 golang/openssl/curl 等官方依赖
+          ./scripts/feeds update luci
+          ./scripts/feeds install luci-base
 
-          # 1. 拉取外部插件源码
+          # 拉取外部插件源码（mosdns 二进制直接复用 ImmortalWrt 官方源的 mosdns，大幅提速）
           git clone --depth=1 -b v5 https://github.com/sbwml/luci-app-mosdns.git package/custom-mosdns
+          rm -rf package/custom-mosdns/mosdns
           git clone --depth=1 https://github.com/gdy666/luci-app-lucky.git package/custom-lucky
           git clone --depth=1 https://github.com/linkease/istore.git package/custom-istore
 
-          # 移除官方 feeds 中可能与 custom-mosdns 冲突的旧版 mosdns
-          rm -rf feeds/packages/net/mosdns package/feeds/packages/mosdns
-
           make defconfig
 
-          # 仅编译所需的第三方插件及其专属依赖
+          # 仅编译所需的轻量第三方插件
           PKGS="
             package/custom-mosdns/geo2txt/compile
-            package/custom-mosdns/mosdns/compile
             package/custom-mosdns/luci-app-mosdns/compile
             package/custom-lucky/lucky/compile
             package/custom-lucky/luci-app-lucky/compile
@@ -107,7 +105,6 @@ jobs:
           # 收集编译生成的 .apk 文件
           find bin/packages -type f -name '*.apk' \( \
             -name 'geo2txt*.apk' -o \
-            -name 'mosdns*.apk' -o \
             -name 'luci-app-mosdns*.apk' -o \
             -name 'luci-i18n-mosdns-zh-cn*.apk' -o \
             -name 'lucky*.apk' -o \
@@ -159,9 +156,21 @@ jobs:
           sed -i "s|__DISABLE_INITIAL_DHCP__|${DISABLE_INITIAL_DHCP}|g" /tmp/work/files/etc/uci-defaults/99-custom-defaults
           chmod +x /tmp/work/files/etc/uci-defaults/99-custom-defaults
 
-          # 放入自编译及下载的自定义 .apk
+          # 放入自编译及下载的自定义 .apk，并按 apk 内部真实 name-version 规范文件名（解决 bandix 后缀不匹配问题）
           mkdir -p /tmp/work/ib/packages
-          cp -v /tmp/work/custom-apks/*.apk /tmp/work/ib/packages/
+          for f in /tmp/work/custom-apks/*.apk; do
+            base=$(basename "$f")
+            meta=$(/tmp/work/ib/staging_dir/host/bin/apk adbdump "$f" 2>/dev/null || true)
+            pkg_name=$(printf '%s\n' "$meta" | awk -F': ' '/^[[:space:]]*name:/{print $2; exit}' | tr -d '"\r')
+            pkg_ver=$(printf '%s\n' "$meta" | awk -F': ' '/^[[:space:]]*version:/{print $2; exit}' | tr -d '"\r')
+            if [ -n "$pkg_name" ] && [ -n "$pkg_ver" ]; then
+              target_name="${pkg_name}-${pkg_ver}.apk"
+            else
+              target_name="$base"
+            fi
+            echo "Install local APK: $base -> $target_name"
+            cp -v "$f" "/tmp/work/ib/packages/${target_name}"
+          done
 
           # 读取官方包清单 + 外部包名
           OFFICIAL_PKGS=$(grep -vE '^\s*(#|$)' packages.txt | tr '\n' ' ')
