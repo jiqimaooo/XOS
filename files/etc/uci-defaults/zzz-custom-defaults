@@ -242,4 +242,86 @@ if [ -f /www/luci-static/resources/vantage/app.css ] && ! grep -q "xos-mobile-pa
 EOF
 fi
 
+# 9. Vantage 概览页移动端顶部 4 个状态模块优化为一行四列（A1：首卡微加宽「上行链路」+ 上下行双速率）
+if [ -f /www/luci-static/resources/view/vantage/overview.js ] && ! grep -q "vt-chip-mhead" /www/luci-static/resources/view/vantage/overview.js; then
+  sed -i -f - /www/luci-static/resources/view/vantage/overview.js <<'EOF'
+s#var cell={title:E('span',{'class':'vt-chip-title'}),value:E('span',{'class':'vt-chip-value vt-tn'}),reason:E('span',{'class':'vt-chip-reason'}),viz:E('span',{'class':'vt-chip-viz','aria-hidden':'true'})};var body=\[E('span',{'class':'vt-chip-ico'},\[icon(CHECK_ICONS\[c\.id\]||'info')\]),E('span',{'class':'vt-chip-main'},\[E('span',{'class':'vt-chip-top'},\[c\.level==='err'||c\.level==='warn'?E('span',{'class':'vt-sr'},\[c\.level==='err'?_('Error'):_('Warning')\]):'',cell\.title,cell\.value\]),cell\.reason,cell\.viz\])\];#var cell={title:E('span',{'class':'vt-chip-title'}),value:E('span',{'class':'vt-chip-value vt-tn'}),mobTitle:E('span'),mobVal:E('span',{'class':'vt-chip-mval vt-tn'}),mobSub:E('span',{'class':'vt-chip-msub vt-tn'}),reason:E('span',{'class':'vt-chip-reason'}),viz:E('span',{'class':'vt-chip-viz','aria-hidden':'true'})};var body=[E('span',{'class':'vt-chip-ico'},[icon(CHECK_ICONS[c.id]||'info')]),E('span',{'class':'vt-chip-main'},[E('span',{'class':'vt-chip-top'},[c.level==='err'||c.level==='warn'?E('span',{'class':'vt-sr'},[c.level==='err'?_('Error'):_('Warning')]):'',cell.title,cell.value]),E('span',{'class':'vt-chip-mhead'},[icon(CHECK_ICONS[c.id]||'info'),cell.mobTitle]),cell.mobVal,cell.mobSub,cell.reason,cell.viz])];#g
+s#setTitle(cell\.el,c\.detail||c\.reason);patch(cell\.viz,self\.checkPicture(c));#setTitle(cell.el,c.detail||c.reason);patch(cell.viz,self.checkPicture(c));var zh=!!(L.env\&\&/^zh/i.test(L.env.lang||'')),dm=(self.m\&\&self.m.device)||{},upR=self.st\&\&self.st.uplinkRate,up=self.m\&\&self.m.uplink;txt(cell.mobTitle,c.id==='uplink'\&\&zh?'上行链路':c.title);if(c.id==='uplink'){if(c.level==='ok'\&\&upR){dom.content(cell.mobVal,[E('span',{'class':'vt-chip-dn'},['↓']),shortBits(upR.rx)]);txt(cell.mobSub,'↑'+shortBits(upR.tx));}else{txt(cell.mobVal,c.value);txt(cell.mobSub,up\&\&up.dev?up.dev:'');}}else if(c.id==='cpu'){txt(cell.mobVal,c.value);txt(cell.mobSub,dm.load\&\&dm.load.length?fmt.load(dm.load[0]):c.reason);}else if(c.id==='memory'){var av=dm.memory?(isFinite(dm.memory.availPct)?dm.memory.availPct:100-dm.memory.usedPct):null;txt(cell.mobVal,av!=null?fmt.pct(av):c.value);txt(cell.mobSub,zh?'可用':'avail');}else if(c.id==='storage'){var rt=(dm.storage||[]).filter(function(s){return s\&\&s.key==='root';})[0];txt(cell.mobVal,rt?fmt.pct(rt.usedPct):c.value);txt(cell.mobSub,zh?'已用':'used');}else{txt(cell.mobVal,c.value);txt(cell.mobSub,c.reason);}#g
+EOF
+fi
+
+if [ -f /www/luci-static/resources/vantage/app.css ] && ! grep -q "xos-mobile-health-v1" /www/luci-static/resources/vantage/app.css; then
+  cat <<'EOF' >> /www/luci-static/resources/vantage/app.css
+
+/* xos-mobile-health-v1 */
+.vt-app .vt-chip-mhead, .vt-app .vt-chip-mval, .vt-app .vt-chip-msub { display: none; }
+@container vt (max-width: 699px) {
+	.vt-app.vt-wired .vt-health {
+		grid-template-columns: 1.24fr 0.92fr 0.92fr 0.92fr;
+		gap: 6px;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip {
+		padding: 8px 4px 10px;
+		gap: 0;
+		justify-content: center;
+		text-align: center;
+		border-radius: 10px;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip:is(.vt-chip-k-uplink, .vt-chip-k-cpu) {
+		padding-bottom: 10px;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-ico,
+	.vt-app.vt-wired .vt-health .vt-chip-top,
+	.vt-app.vt-wired .vt-health .vt-chip-reason {
+		display: none;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-main {
+		align-items: center;
+		justify-content: space-between;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-mhead {
+		position: relative; z-index: 1;
+		display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+		font-size: 10px; font-weight: var(--vt-fw-medium); color: var(--vt-text-3);
+		line-height: 1.1; white-space: nowrap; max-width: 100%;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-mhead .vt-ico {
+		width: 11px; height: 11px; flex: none; stroke-width: 2;
+	}
+	.vt-app.vt-wired .vt-health :is(.vt-chip-warn, .vt-chip-err) .vt-chip-mhead {
+		color: var(--vt-cc);
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-mval {
+		position: relative; z-index: 1;
+		display: block; margin-top: 6px;
+		font-size: 13px; font-weight: var(--vt-fw-bold); font-family: var(--vt-mono);
+		color: var(--vt-text); line-height: 1.1;
+		white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-k-uplink .vt-chip-mval {
+		font-size: 12px;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-dn {
+		color: var(--vt-accent-text); margin-right: 1px;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-msub {
+		position: relative; z-index: 1;
+		display: block; margin-top: 4px;
+		font-size: 9.5px; font-family: var(--vt-mono); color: var(--vt-text-3);
+		line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-viz {
+		z-index: 0;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-viz .vt-sk,
+	.vt-app.vt-wired .vt-health .vt-chip-viz .vt-spark {
+		height: 14px; opacity: .55; --vt-fill-op: .14;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-viz .vt-spark-line {
+		stroke-width: 1.2;
+	}
+}
+EOF
+fi
+
 exit 0
