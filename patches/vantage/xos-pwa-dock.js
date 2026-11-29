@@ -1,7 +1,41 @@
 'use strict';
-/* XOS 移动端弹层防穿透锁滚 + 液态玻璃悬浮底栏滚动自动隐藏/浮现控制器 */
+/* XOS 移动端状态栏同色同步 + 顶栏羽化切换 + 弹层防穿透锁滚 + 液态玻璃悬浮底栏控制器 */
 (function () {
 	var root = document.documentElement;
+
+	/* =====================================================================
+	 * 0. 同步 iOS/浏览器状态栏 theme-color 与当前深浅色画布起手色（0 色差融合）
+	 * ===================================================================== */
+	function syncThemeColor() {
+		var dark = root.getAttribute('data-darkmode') === 'true';
+		var col = dark ? '#0d1016' : '#eef2f8';
+		var metas = document.querySelectorAll('meta[name="theme-color"]');
+		if (metas.length) {
+			metas[0].removeAttribute('media');
+			metas[0].setAttribute('content', col);
+			for (var i = 1; i < metas.length; i++) metas[i].remove();
+		} else if (document.head) {
+			var m = document.createElement('meta');
+			m.name = 'theme-color';
+			m.content = col;
+			document.head.appendChild(m);
+		}
+	}
+	syncThemeColor();
+	if (typeof MutationObserver === 'function') {
+		new MutationObserver(syncThemeColor).observe(root, { attributes: true, attributeFilter: ['data-darkmode'] });
+	}
+
+	/* 顶栏滚动态切换：顶部全透明融合，滚动超过 8px 时浮现向下羽化渐隐毛玻璃 */
+	var topScrolled = false;
+	function syncTopbar() {
+		var s = (window.scrollY || 0) > 8;
+		if (s === topScrolled) return;
+		topScrolled = s;
+		if (s) root.setAttribute('data-xos-scrolled', 'true');
+		else root.removeAttribute('data-xos-scrolled');
+	}
+	syncTopbar();
 
 	/* =====================================================================
 	 * 1. 二级菜单弹层（#vt-flyout）背景锁滚与 iOS 触摸防穿透拦截（全移动端生效）
@@ -130,6 +164,7 @@
 	}
 
 	function onScroll() {
+		syncTopbar();
 		if (window.innerWidth > 720 || overlayOpen()) {
 			accum = 0;
 			setHidden(false);

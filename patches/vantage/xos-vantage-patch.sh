@@ -72,7 +72,7 @@ EOF
 				-e 's|<link rel="icon" href="{{ media }}/logo.svg" type="image/svg+xml">|<link rel="icon" href="{{ media }}/logo.svg?v=xos" type="image/svg+xml"><link rel="icon" type="image/png" sizes="180x180" href="{{ media }}/xos-icon.png?v=xos2"><link rel="apple-touch-icon" sizes="180x180" href="{{ media }}/apple-touch-icon-xos.png?v=xos2">|g' \
 				"$f"
 			if ! grep -q "apple-mobile-web-app-capable" "$f"; then
-				sed -i 's@<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">@<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="XOS"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f7f9"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111317"><link rel="manifest" href="{{ media }}/manifest-xos.json?v=xos1">@g' "$f"
+				sed -i 's@<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">@<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="XOS"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef2f8"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1016"><link rel="manifest" href="{{ media }}/manifest-xos.json?v=xos2">@g' "$f"
 			fi
 		fi
 	done
@@ -80,8 +80,8 @@ EOF
 	# 在主布局 header.ut 注入移动端液态玻璃底栏控制脚本并刷新 CSS 缓存尾标（不写死版本号）
 	if [ -f /usr/share/ucode/luci/template/themes/vantage/header.ut ] && ! grep -q "xos-pwa-dock.js" /usr/share/ucode/luci/template/themes/vantage/header.ut; then
 		sed -i \
-			-e 's@<link rel="stylesheet" href="{{ media }}/vantage\.css@<script defer src="{{ media }}/xos-pwa-dock.js?v=xos3"></script><link rel="stylesheet" href="{{ media }}/vantage.css@g' \
-			-e 's@vantage\.css?v=\([^"&]*\)"@vantage.css?v=\1\&xos=4"@g' \
+			-e 's@<link rel="stylesheet" href="{{ media }}/vantage\.css@<script defer src="{{ media }}/xos-pwa-dock.js?v=xos4"></script><link rel="stylesheet" href="{{ media }}/vantage.css@g' \
+			-e 's@vantage\.css?v=\([^"&]*\)"@vantage.css?v=\1\&xos=5"@g' \
 			/usr/share/ucode/luci/template/themes/vantage/header.ut
 	fi
 
