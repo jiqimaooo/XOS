@@ -1,9 +1,36 @@
 /* xos-vantage-pwa-dock-v1 */
 /* ==========================================================================
- * XOS 独立主屏幕 App（PWA Standalone）液态玻璃悬浮底栏（风格 1）
- * 仅在添加到主屏幕（Standalone）且屏幕 ≤ 720px 时生效，普通浏览器保持原貌
+ * 1. 移动端二级菜单弹层滚动 Bug 修复与防穿透锁滚（所有手机模式生效）
+ * 2. XOS 独立主屏幕 App（PWA Standalone）液态玻璃悬浮底栏 & 同源玻璃弹层（方案 1）
  * ========================================================================== */
 @media (max-width: 720px) {
+	/* 修复弹层内容过长时的内部滚动与动态视口高度约束 */
+	.vt-flyout {
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		max-height: min(64dvh, calc(100dvh - 144px));
+		overscroll-behavior: contain;
+	}
+	.vt-fly-list {
+		flex: 1 1 auto;
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		-webkit-overflow-scrolling: touch;
+		touch-action: pan-y;
+	}
+	.vt-scrim {
+		touch-action: none;
+	}
+	/* 弹层打开时锁定背景页面滚动 */
+	html[data-xos-flyout="open"],
+	html[data-xos-flyout="open"] body {
+		overflow: hidden !important;
+		overscroll-behavior: none;
+	}
+
+	/* --- 以下仅在主屏幕独立 App（PWA Standalone）模式生效 --- */
 	html[data-xos-standalone="true"] .vt-rail,
 	html[data-xos-standalone="true"][data-rail="pinned"] .vt-rail {
 		left: 12px;
@@ -105,14 +132,104 @@
 		background: rgba(128, 128, 128, .12);
 	}
 
-	/* 二级弹出菜单卡片悬浮在玻璃胶囊上方 */
+	/* 方案 1：同源液态玻璃悬浮弹层 & 轻雾景深蒙版 */
+	html[data-xos-standalone="true"] .vt-scrim {
+		background: rgba(15, 23, 42, .16);
+		backdrop-filter: blur(2.5px);
+		-webkit-backdrop-filter: blur(2.5px);
+		transition: opacity .22s ease;
+	}
+	html[data-xos-standalone="true"][data-darkmode="true"] .vt-scrim {
+		background: rgba(0, 0, 0, .36);
+	}
 	html[data-xos-standalone="true"] .vt-flyout {
-		left: 10px;
-		right: 10px;
+		left: 12px;
+		right: 12px;
 		bottom: calc(env(safe-area-inset-bottom, 0px) + 74px);
-		border: 1px solid var(--line-2);
-		border-radius: 18px;
-		box-shadow: 0 12px 34px -4px rgba(0, 0, 0, .28);
+		max-height: min(62dvh, calc(100dvh - 156px));
+		border-radius: 22px;
+		border: 1px solid rgba(255, 255, 255, .84);
+		outline: .5px solid rgba(15, 23, 42, .10);
+		background: linear-gradient(180deg, rgba(255, 255, 255, .80) 0%, rgba(247, 249, 253, .66) 100%);
+		box-shadow:
+			0 14px 36px -6px rgba(15, 23, 42, .22),
+			0 2px 8px rgba(15, 23, 42, .06),
+			inset 0 1px 0 rgba(255, 255, 255, .94),
+			inset 0 -1px 0 rgba(15, 23, 42, .05);
+		backdrop-filter: blur(26px) saturate(200%);
+		-webkit-backdrop-filter: blur(26px) saturate(200%);
+		transform-origin: bottom center;
+		animation: xos-fly-pop .26s cubic-bezier(.22, 1, .36, 1);
+	}
+	html[data-xos-standalone="true"][data-darkmode="true"] .vt-flyout {
+		border: 1px solid rgba(255, 255, 255, .22);
+		outline: .5px solid rgba(0, 0, 0, .48);
+		background: linear-gradient(180deg, rgba(40, 45, 56, .76) 0%, rgba(22, 25, 32, .68) 100%);
+		box-shadow:
+			0 16px 38px -6px rgba(0, 0, 0, .62),
+			0 2px 8px rgba(0, 0, 0, .32),
+			inset 0 1px 0 rgba(255, 255, 255, .28),
+			inset 0 -1px 0 rgba(0, 0, 0, .38);
+	}
+	@keyframes xos-fly-pop {
+		from { opacity: 0; transform: translateY(14px) scale(.94); }
+		to   { opacity: 1; transform: none; }
+	}
+	html[data-xos-standalone="true"] .vt-fly-head {
+		position: relative;
+		height: 44px;
+		padding: 10px 16px 4px;
+		border-bottom: .5px solid rgba(15, 23, 42, .08);
+	}
+	html[data-xos-standalone="true"][data-darkmode="true"] .vt-fly-head {
+		border-bottom-color: rgba(255, 255, 255, .10);
+	}
+	html[data-xos-standalone="true"] .vt-fly-head::before {
+		top: 7px;
+		width: 34px;
+		height: 3.5px;
+		margin-left: -17px;
+		background: color-mix(in srgb, var(--text) 20%, transparent);
+	}
+	html[data-xos-standalone="true"] .vt-fly-list {
+		padding: 6px;
+		scrollbar-width: none;
+	}
+	html[data-xos-standalone="true"] .vt-fly-list::-webkit-scrollbar {
+		display: none;
+	}
+	html[data-xos-standalone="true"] .vt-fly-link {
+		min-height: 40px;
+		padding: 7px 12px;
+		border-radius: 12px;
+		transition: background .15s ease, color .15s ease;
+	}
+	html[data-xos-standalone="true"] .vt-fly-link:hover,
+	html[data-xos-standalone="true"] .vt-fly-link:active {
+		background: rgba(15, 23, 42, .06);
+	}
+	html[data-xos-standalone="true"][data-darkmode="true"] .vt-fly-link:hover,
+	html[data-xos-standalone="true"][data-darkmode="true"] .vt-fly-link:active {
+		background: rgba(255, 255, 255, .08);
+	}
+	html[data-xos-standalone="true"] .vt-fly-link[aria-current] {
+		background: rgba(53, 99, 233, .13);
+		color: var(--accent-text);
+		font-weight: 600;
+	}
+	html[data-xos-standalone="true"][data-darkmode="true"] .vt-fly-link[aria-current] {
+		background: rgba(91, 135, 255, .20);
+	}
+	html[data-xos-standalone="true"] .vt-fly-sub {
+		margin: 2px 0 6px 18px;
+		border-left-color: rgba(15, 23, 42, .12);
+	}
+	html[data-xos-standalone="true"][data-darkmode="true"] .vt-fly-sub {
+		border-left-color: rgba(255, 255, 255, .14);
+	}
+	html[data-xos-standalone="true"] .vt-fly-sub a {
+		padding: 7px 12px;
+		border-radius: 0 10px 10px 0;
 	}
 
 	/* 页面底部留白适配悬浮胶囊 */
