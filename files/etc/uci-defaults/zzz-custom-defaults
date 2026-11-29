@@ -76,4 +76,170 @@ if [ -f /www/luci-static/resources/view/vantage/overview.js ] && ! grep -q "sort
     /www/luci-static/resources/view/vantage/overview.js
 fi
 
+# 8. Vantage 概览页移动端「网络路径」改为三段从左到右横向精简拓扑（PC 端 >700px 保持原貌）
+if [ -f /www/luci-static/resources/view/vantage/overview.js ] && ! grep -q "vt-branch-wired" /www/luci-static/resources/view/vantage/overview.js; then
+  sed -i -f - /www/luci-static/resources/view/vantage/overview.js <<'EOF'
+s#h\.gwTitle=span('vt-node-title');h\.gwSub=span('vt-node-sub');#h.gwTitle=span('vt-node-title');h.gwSub=span('vt-node-sub');h.gwMob=span('vt-mob-sub');#g
+s#\[h\.gwTag?E('span',{'class':'vt-node-kicker vt-node-kicker-tag'},\[h\.gwKicker,h\.gwTag\]):h\.gwKicker,h\.gwTitle,h\.gwSub\]#[h.gwTag?E('span',{'class':'vt-node-kicker vt-node-kicker-tag'},[h.gwKicker,h.gwTag]):h.gwKicker,h.gwTitle,h.gwSub,h.gwMob]#g
+s#h\.dnVal=E('b');h\.dnUnit=E('small');h\.upVal=E('b');h\.upUnit=E('small');#h.dnVal=E('b');h.dnUnit=E('small');h.dnMob=span('vt-mob-rate vt-tn');h.upVal=E('b');h.upUnit=E('small');h.upMob=span('vt-mob-rate vt-tn');#g
+s#\[icon('down'),h\.dnVal,h\.dnUnit\]),E('span',{'class':'vt-link-below'},\[E('span',{'class':'vt-link-rate vt-link-up'},\[icon('up'),h\.upVal,h\.upUnit\])#[icon('down'),h.dnVal,h.dnUnit,h.dnMob]),E('span',{'class':'vt-link-below'},[E('span',{'class':'vt-link-rate vt-link-up'},[icon('up'),h.upVal,h.upUnit,h.upMob])#g
+s#h\.apTitle=span('vt-node-title');h\.apAddr=span('vt-node-sub vt-mono');h\.apUp=span('vt-node-sub');#h.apTitle=span('vt-node-title');h.apMob=span('vt-mob-title');h.apAddr=span('vt-node-sub vt-mono');h.apUp=span('vt-node-sub');#g
+s#\[h\.apKicker,h\.apTitle,h\.apAddr,h\.apUp\]#[h.apKicker,h.apTitle,h.apMob,h.apAddr,h.apUp]#g
+s#var b={id:n\.name,ssids:\[\],kicker:span('vt-node-kicker'),title:span('vt-node-title'),addr:span('vt-node-sub vt-mono'),sub:span('vt-node-sub vt-tn')};#var b={id:n.name,ssids:[],kicker:span('vt-node-kicker'),title:span('vt-node-title'),addr:span('vt-node-sub vt-mono'),sub:span('vt-node-sub vt-tn'),mob:span('vt-mob-sub vt-mono')};#g
+s#\[b\.kicker,b\.title,b\.addr,b\.sub\]#[b.kicker,b.title,b.addr,b.sub,b.mob]#g
+s#var sn={id:'port:'+p,port:p,name:E('span'),count:span('vt-tn'),rate:span('vt-node-sub vt-tn')};sn\.el=E('button',{'type':'button','class':'vt-node vt-node-ssid','click':function(){self\.showWired(p);}},\[E('span',{'class':'vt-node-body'},\[E('span',{'class':'vt-node-title vt-ssid-name'},\[sn\.name\]),E('span',{'class':'vt-node-sub'},\[sn\.count\]),sn\.rate\])\]);wb\.ssids\.push(sn);wcol\.appendChild(sn\.el);});wb\.wrap=E('div',{'class':'vt-branch'},\[wb\.el,wcol\]);#var sn={id:'port:'+p,port:p,name:E('span'),count:span('vt-tn'),rate:span('vt-node-sub vt-tn'),mobPort:span('vt-mob-port'),mobCnt:span('vt-mob-cnt vt-tn')};sn.el=E('button',{'type':'button','class':'vt-node vt-node-ssid','click':function(){self.showWired(p);}},[E('span',{'class':'vt-node-body'},[E('span',{'class':'vt-node-title vt-ssid-name'},[sn.name]),E('span',{'class':'vt-node-sub'},[sn.count]),sn.rate,sn.mobPort,sn.mobCnt])]);wb.ssids.push(sn);wcol.appendChild(sn.el);});wb.wrap=E('div',{'class':'vt-branch vt-branch-wired'},[wb.el,wcol]);#g
+s#txt(h\.gwSub,own?gwName||probe:gwName?up\.gateway:probe);#txt(h.gwSub,own?gwName||probe:gwName?up.gateway:probe);txt(h.gwMob,up\&\&up.proto?(up.proto==='pppoe'?'PPPoE':up.proto.toUpperCase()):(up\&\&up.defaultRoute?'Online':fmt.DASH));#g
+s#txt(h\.upUnit,upR?fmt\.bitsParts(upR\.tx)\.u:'');#txt(h.upUnit,upR?fmt.bitsParts(upR.tx).u:'');txt(h.dnMob,upR?shortBits(upR.rx):fmt.DASH);txt(h.upMob,upR?shortBits(upR.tx):fmt.DASH);#g
+s#txt(h\.apTitle,d\.model);#txt(h.apTitle,d.model);txt(h.apMob,d.hostname||d.model);#g
+s#txt(b\.sub,r?fmt\.rates(r\.tx,r\.rx):fmt\.DASH);#txt(b.sub,r?fmt.rates(r.tx,r.rx):fmt.DASH);txt(b.mob,n.dev||n.proto||'');#g
+s#txt(sn\.rate,r?fmt\.rates(r\.tx,r\.rx):fmt\.DASH);sn\.active=!!(r&&r\.rx+r\.tx>50e3);#txt(sn.rate,r?fmt.rates(r.tx,r.rx):fmt.DASH);txt(sn.mobPort,sn.port);txt(sn.mobCnt,on.length+(L.env\&\&/^zh/i.test(L.env.lang||'')?' 台':''));sn.rateVal=r?r.rx+r.tx:0;sn.active=!!(r\&\&r.rx+r.tx>50e3);#g
+s#out\.push({key:'r:'+b\.id,from:h\.ap,to:b\.el,active:b\.active,speed:wires\.speed(b\.rate)});b\.ssids\.forEach(function(sn){out\.push({key:'s:'+b\.id+':'+sn\.id,from:b\.el,to:sn\.el,active:sn\.active,speed:1});});#if(!(b.ssids.length\&\&b.el.offsetWidth===0\&\&b.el.offsetHeight===0))out.push({key:'r:'+b.id,from:h.ap,to:b.el,active:b.active,speed:wires.speed(b.rate)});b.ssids.forEach(function(sn){var flat=b.el.offsetWidth===0\&\&b.el.offsetHeight===0;out.push({key:'s:'+b.id+':'+sn.id,from:flat?h.ap:b.el,to:sn.el,active:sn.active,speed:flat?wires.speed(sn.rateVal||b.rate):1});});#g
+EOF
+fi
+
+if [ -f /www/luci-static/resources/vantage/app.css ] && ! grep -q "xos-mobile-path-v1" /www/luci-static/resources/vantage/app.css; then
+  cat <<'EOF' >> /www/luci-static/resources/vantage/app.css
+
+/* xos-mobile-path-v1 */
+.vt-app .vt-mob-sub, .vt-app .vt-mob-title, .vt-app .vt-mob-cnt, .vt-app .vt-mob-port, .vt-app .vt-mob-rate { display: none; }
+@container vthero (max-width: 700px) {
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) {
+		grid-template-columns: minmax(64px, .88fr) minmax(54px, .78fr) minmax(74px, 1.04fr) minmax(88px, 1.26fr);
+		gap: 0;
+		min-height: 118px;
+		align-items: center;
+		padding: 4px 0 6px;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-gw,
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-ap {
+		justify-self: stretch;
+		min-width: 0;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		text-align: center;
+		gap: 3px;
+		padding: 8px 4px;
+		border-radius: 10px;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-gw .vt-node-ico,
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-ap .vt-node-ico {
+		width: 24px; height: 24px; border-radius: 7px;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-gw .vt-node-ico .vt-ico,
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-ap .vt-node-ico .vt-ico {
+		width: 14px; height: 14px;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-gw .vt-node-body,
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-ap .vt-node-body {
+		width: 100%; align-items: center; gap: 1px;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-gw .vt-node-kicker {
+		font-size: 11px; font-weight: var(--vt-fw-semibold); color: var(--vt-text);
+		text-transform: none; letter-spacing: 0; line-height: 1.25;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-gw .vt-node-title,
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-gw .vt-node-sub {
+		display: none;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-gw .vt-mob-sub {
+		display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+		font-size: 10px; font-family: var(--vt-mono); color: var(--vt-ok); line-height: 1.2;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-link-label {
+		display: grid;
+		grid-template-rows: minmax(0, 1fr) 12px minmax(0, 1fr);
+		grid-template-columns: minmax(0, 1fr);
+		justify-items: center;
+		align-self: stretch;
+		gap: 0;
+		padding: 0 2px;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-link-label .vt-link-down {
+		grid-row: 1; align-self: end;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-link-label .vt-link-below {
+		grid-row: 3; align-self: start;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-link-label .vt-link-rate {
+		padding: 0 2px; gap: 1px; background: transparent;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-link-label .vt-link-rate .vt-ico {
+		width: 10px; height: 10px;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-link-label .vt-link-rate b,
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-link-label .vt-link-rate small,
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-link-label .vt-link-meta {
+		display: none;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-link-label .vt-link-down .vt-mob-rate {
+		display: inline; font-size: 11px; font-weight: var(--vt-fw-bold); font-family: var(--vt-mono);
+		color: var(--vt-text); line-height: 1.2;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-link-label .vt-link-up .vt-mob-rate {
+		display: inline; font-size: 10px; font-weight: var(--vt-fw-semibold); font-family: var(--vt-mono);
+		color: var(--vt-text-2); line-height: 1.2;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-ap .vt-node-kicker,
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-ap .vt-node-title,
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-ap .vt-node-sub:not(.vt-mono) {
+		display: none;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-ap .vt-mob-title {
+		display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+		font-size: 12px; font-weight: var(--vt-fw-bold); color: var(--vt-text); line-height: 1.2;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-node-ap .vt-node-sub.vt-mono {
+		display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+		font-size: 9.5px; letter-spacing: -.04em; color: var(--vt-text-3); line-height: 1.2;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) > .vt-branches {
+		display: flex; flex-direction: column; justify-content: center; gap: 7px;
+		padding: 0 0 0 20px; min-width: 0;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-branch {
+		display: flex; flex-direction: column; gap: 7px; min-width: 0;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-branch-wired > .vt-node-radio {
+		display: none;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-branch-wired > .vt-branch-ssids {
+		display: flex; flex-direction: column; gap: 7px; padding-left: 0;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-branches .vt-node {
+		padding: 6px 7px; min-width: 0; width: 100%; max-width: none;
+		border-radius: 8px; justify-self: stretch;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-branches .vt-node-body {
+		flex-direction: row; align-items: center; justify-content: space-between; gap: 4px; width: 100%;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-node-net .vt-node-kicker,
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-node-net .vt-node-sub {
+		display: none;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-node-net .vt-node-title {
+		font-size: 11px; line-height: 1.25;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-node-net .vt-mob-sub {
+		display: block; font-size: 9.5px; color: var(--vt-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-branch-wired .vt-node-ssid .vt-node-title,
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-branch-wired .vt-node-ssid .vt-node-sub {
+		display: none;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-branch-wired .vt-node-ssid .vt-mob-port {
+		display: block; font-size: 11px; font-weight: var(--vt-fw-semibold); color: var(--vt-text);
+		white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-branch-wired .vt-node-ssid .vt-mob-cnt {
+		display: block; flex: none; font-size: 10px; font-family: var(--vt-mono); font-weight: var(--vt-fw-semibold);
+		color: var(--vt-accent-text); white-space: nowrap; line-height: 1.25;
+	}
+	.vt-app .vt-path:not(.vt-path-compact):not(.vt-path-mesh):not(.vt-path-lines) .vt-branch-wired .vt-node-ssid.vt-node-idle .vt-mob-cnt {
+		color: var(--vt-text-3); font-weight: var(--vt-fw-regular);
+	}
+}
+EOF
+fi
+
 exit 0
