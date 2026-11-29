@@ -337,5 +337,45 @@
 	.vt-app.vt-wired .vt-health .vt-chip-viz .vt-spark-line {
 		stroke-width: 1.2;
 	}
+	/* 首卡「上行链路」：全背景毛玻璃流量图（曲线70% / 雾度50% / 模糊0.5px / 高度80%） */
+	.vt-app.vt-wired .vt-health .vt-chip-k-uplink {
+		border-color: color-mix(in oklab, var(--vt-accent-line) 30%, var(--vt-line));
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-k-uplink .vt-chip-mhead,
+	.vt-app.vt-wired .vt-health .vt-chip-k-uplink .vt-chip-msub {
+		color: color-mix(in oklab, var(--vt-text) 72%, transparent);
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-k-uplink .vt-chip-viz {
+		inset: 0;
+		display: flex;
+		align-items: flex-end;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-k-uplink .vt-chip-viz::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		background: linear-gradient(180deg,
+			color-mix(in oklab, var(--vt-surface) 58%, transparent) 0%,
+			color-mix(in oklab, var(--vt-surface) 23%, transparent) 100%);
+		-webkit-backdrop-filter: blur(0.5px) saturate(135%);
+		backdrop-filter: blur(0.5px) saturate(135%);
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-k-uplink .vt-chip-viz .vt-sk {
+		width: 100%;
+		height: 80%;
+		--vt-fill-op: .41;
+		opacity: 1;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-k-uplink .vt-chip-viz .vt-spark {
+		height: 100%;
+		opacity: .70;
+		filter: blur(0.25px);
+		transform: scale(1.04);
+		transform-origin: center bottom;
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-k-uplink .vt-chip-viz .vt-spark-line {
+		stroke-width: 1.8;
+	}
 }
 /* xos-vantage-mobile-v1-end */
