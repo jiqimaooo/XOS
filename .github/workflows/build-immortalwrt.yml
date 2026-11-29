@@ -41,6 +41,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Go for patched MosDNS build
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
       - name: Free disk space & install host dependencies
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
@@ -82,11 +87,15 @@ jobs:
           git clone --depth=1 https://github.com/gdy666/luci-app-lucky.git package/custom-lucky
           git clone --depth=1 https://github.com/linkease/istore.git package/custom-istore
 
-          # 使用官方静态编译的 mosdns v5.3.4 二进制打包成无冲突的 mosdns-5.3.4-r15.apk
-          # （避免在 SDK 中花 40 分钟编 golang/host，同时避免与官方源 mosdns-5.3.3 的 /etc/init.d/mosdns 冲突）
-          mkdir -p /tmp/work/mosdns-bin
-          curl -fSL -o /tmp/work/mosdns.zip https://github.com/IrineSistiana/mosdns/releases/download/v5.3.4/mosdns-linux-amd64.zip
-          unzip -o /tmp/work/mosdns.zip -d /tmp/work/mosdns-bin
+          # 使用 GitHub 主机 Go 快速交叉编译带 sbwml 全套补丁的 mosdns v5.3.4-r15（支持 stats_api / adblock_set / log.size）
+          # 既只需 ~20 秒（不用编 40 分钟 SDK golang/host），又 100% 兼容 luci-app-mosdns v5 且无 /etc/init.d/mosdns 冲突
+          mkdir -p /tmp/work/mosdns-src /tmp/work/mosdns-bin
+          curl -fSL -o /tmp/work/mosdns.tar.gz https://codeload.github.com/IrineSistiana/mosdns/tar.gz/v5.3.4
+          tar -xzf /tmp/work/mosdns.tar.gz -C /tmp/work/mosdns-src --strip-components=1
+          for p in package/custom-mosdns/mosdns/patches/*.patch; do
+            patch -p1 -d /tmp/work/mosdns-src < "$p"
+          done
+          (cd /tmp/work/mosdns-src && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.version=v5.3.4-r15" -o /tmp/work/mosdns-bin/mosdns .)
           chmod +x /tmp/work/mosdns-bin/mosdns
           file /tmp/work/mosdns-bin/mosdns
 
