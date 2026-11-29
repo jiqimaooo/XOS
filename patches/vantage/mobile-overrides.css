@@ -378,4 +378,90 @@
 		stroke-width: 1.8;
 	}
 }
+
+/* 3. 移动端全页仪表盘软玻璃全家桶（≤ 720px，与微环境光背景及液态玻璃底栏深度统一） */
+@media (max-width: 720px) {
+	/* 仪表盘主卡片（网络路径 / 吞吐量 / 系统 / 客户端 / 端口等） */
+	.vt-app .vt-tile {
+		border-radius: 18px;
+		border: 1px solid rgba(255, 255, 255, .88);
+		outline: .5px solid rgba(15, 23, 42, .06);
+		background: linear-gradient(180deg, rgba(255, 255, 255, .82) 0%, rgba(255, 255, 255, .64) 100%);
+		box-shadow: 0 6px 20px -6px rgba(15, 23, 42, .09), 0 1px 3px rgba(15, 23, 42, .04), inset 0 1px 0 rgba(255, 255, 255, .95);
+		backdrop-filter: blur(18px) saturate(165%);
+		-webkit-backdrop-filter: blur(18px) saturate(165%);
+	}
+	html[data-darkmode="true"] .vt-app .vt-tile {
+		border: 1px solid rgba(255, 255, 255, .14);
+		outline: .5px solid rgba(0, 0, 0, .40);
+		background: linear-gradient(180deg, rgba(36, 41, 52, .68) 0%, rgba(22, 25, 33, .56) 100%);
+		box-shadow: 0 8px 24px -6px rgba(0, 0, 0, .46), inset 0 1px 0 rgba(255, 255, 255, .16);
+	}
+
+	/* 顶部 4 个状态模块软玻璃化（告警状态保留原版黄/红预警底色） */
+	.vt-app.vt-wired .vt-health .vt-chip:not(.vt-chip-warn):not(.vt-chip-err) {
+		border-radius: 14px;
+		border: 1px solid rgba(255, 255, 255, .88);
+		outline: .5px solid rgba(15, 23, 42, .06);
+		background: linear-gradient(180deg, rgba(255, 255, 255, .82) 0%, rgba(255, 255, 255, .64) 100%);
+		box-shadow: 0 5px 16px -6px rgba(15, 23, 42, .10), inset 0 1px 0 rgba(255, 255, 255, .95);
+		backdrop-filter: blur(18px) saturate(165%);
+		-webkit-backdrop-filter: blur(18px) saturate(165%);
+	}
+	html[data-darkmode="true"] .vt-app.vt-wired .vt-health .vt-chip:not(.vt-chip-warn):not(.vt-chip-err) {
+		border: 1px solid rgba(255, 255, 255, .14);
+		outline: .5px solid rgba(0, 0, 0, .40);
+		background: linear-gradient(180deg, rgba(36, 41, 52, .68) 0%, rgba(22, 25, 33, .56) 100%);
+		box-shadow: 0 6px 18px -6px rgba(0, 0, 0, .46), inset 0 1px 0 rgba(255, 255, 255, .16);
+	}
+	.vt-app.vt-wired .vt-health .vt-chip-k-uplink:not(.vt-chip-warn):not(.vt-chip-err) {
+		border-color: color-mix(in oklab, var(--vt-accent-line) 38%, rgba(255, 255, 255, .88));
+	}
+	html[data-darkmode="true"] .vt-app.vt-wired .vt-health .vt-chip-k-uplink:not(.vt-chip-warn):not(.vt-chip-err) {
+		border-color: color-mix(in oklab, var(--vt-accent-line) 42%, rgba(255, 255, 255, .18));
+	}
+
+	/* 网络路径内部节点胶囊 & 客户端卡片同步轻玻璃 */
+	.vt-app .vt-node,
+	.vt-app .vt-ctable tr.vt-row {
+		border-radius: 12px;
+		border: 1px solid rgba(255, 255, 255, .86);
+		outline: .5px solid rgba(15, 23, 42, .06);
+		background: linear-gradient(180deg, rgba(255, 255, 255, .82) 0%, rgba(255, 255, 255, .62) 100%);
+		box-shadow: 0 2px 8px -3px rgba(15, 23, 42, .08), inset 0 1px 0 rgba(255, 255, 255, .94);
+	}
+	html[data-darkmode="true"] .vt-app .vt-node,
+	html[data-darkmode="true"] .vt-app .vt-ctable tr.vt-row {
+		border: 1px solid rgba(255, 255, 255, .13);
+		outline: .5px solid rgba(0, 0, 0, .35);
+		background: linear-gradient(180deg, rgba(42, 48, 60, .62) 0%, rgba(26, 30, 38, .50) 100%);
+		box-shadow: 0 3px 10px -3px rgba(0, 0, 0, .36), inset 0 1px 0 rgba(255, 255, 255, .14);
+	}
+	.vt-app .vt-node-ap {
+		border-color: color-mix(in oklab, var(--vt-accent-line) 50%, rgba(255, 255, 255, .86));
+	}
+	html[data-darkmode="true"] .vt-app .vt-node-ap {
+		border-color: color-mix(in oklab, var(--vt-accent-line) 52%, rgba(255, 255, 255, .16));
+	}
+	.vt-app .vt-ctable tr.vt-row {
+		border-radius: 14px;
+	}
+
+	/* 详情底抽屉同步同源大圆角液态玻璃材质 */
+	.vt-app .vt-drawer {
+		border-radius: 24px 24px 0 0;
+		border-top: 1px solid rgba(255, 255, 255, .84);
+		background: linear-gradient(180deg, rgba(255, 255, 255, .86) 0%, rgba(246, 249, 253, .76) 100%);
+		backdrop-filter: blur(28px) saturate(200%);
+		-webkit-backdrop-filter: blur(28px) saturate(200%);
+	}
+	html[data-darkmode="true"] .vt-app .vt-drawer {
+		border-top: 1px solid rgba(255, 255, 255, .20);
+		background: linear-gradient(180deg, rgba(38, 43, 54, .82) 0%, rgba(20, 23, 30, .76) 100%);
+	}
+	.vt-app .vt-drawer-back {
+		backdrop-filter: blur(2.5px);
+		-webkit-backdrop-filter: blur(2.5px);
+	}
+}
 /* xos-vantage-mobile-v1-end */

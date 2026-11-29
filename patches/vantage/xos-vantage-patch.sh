@@ -81,7 +81,7 @@ EOF
 	if [ -f /usr/share/ucode/luci/template/themes/vantage/header.ut ] && ! grep -q "xos-pwa-dock.js" /usr/share/ucode/luci/template/themes/vantage/header.ut; then
 		sed -i \
 			-e 's@<link rel="stylesheet" href="{{ media }}/vantage\.css@<script defer src="{{ media }}/xos-pwa-dock.js?v=xos3"></script><link rel="stylesheet" href="{{ media }}/vantage.css@g' \
-			-e 's@vantage\.css?v=\([^"&]*\)"@vantage.css?v=\1\&xos=3"@g' \
+			-e 's@vantage\.css?v=\([^"&]*\)"@vantage.css?v=\1\&xos=4"@g' \
 			/usr/share/ucode/luci/template/themes/vantage/header.ut
 	fi
 
@@ -95,6 +95,11 @@ EOF
 	# 2. overview.js 增量功能补丁
 	if [ -f "$OVERVIEW_JS" ]; then
 		backup_once "$OVERVIEW_JS"
+
+		# 2.0 刷新仪表盘 app.css 拉取缓存尾标
+		if ! grep -q "xos=4" "$OVERVIEW_JS"; then
+			sed -i "s#L\.resource('vantage/app\.css')+'?v='+L\.env\.resource_version#L.resource('vantage/app.css')+'?v='+L.env.resource_version+'\&xos=4'#g" "$OVERVIEW_JS"
+		fi
 
 		# 2a. 移动端客户端一键按实时网速排序（无边框纯文字加箭头，默认按实时网速降序）
 		if ! grep -q "sortQuick" "$OVERVIEW_JS"; then
