@@ -1,0 +1,121 @@
+#!/bin/sh
+# XOS 节点测速 rpcd 原生桥接脚本
+# 1. get_service_state / set_service_enabled 直接控制 init.d，支持彻底停机零占用与网页一键拉起
+# 2. 其余业务 RPC 通过本机 Unix Socket 透传至 xos-speedtestd（不暴露任何网络端口）
+
+SOCK="/var/run/xos-speedtest.sock"
+INIT="/etc/init.d/xos-speedtest"
+DISABLED_FLAG="/etc/xos-speedtest/disabled"
+
+is_running() {
+	[ -S "$SOCK" ] && pidof xos-speedtestd >/dev/null 2>&1
+}
+
+print_service_state() {
+	enabled="true"
+	[ -f "$DISABLED_FLAG" ] && enabled="false"
+	running="false"
+	pid="0"
+	if is_running; then
+		running="true"
+		pid=$(pidof xos-speedtestd 2>/dev/null | awk '{print $1}')
+		[ -z "$pid" ] && pid="0"
+	fi
+	printf '{"ok":true,"enabled":%s,"running":%s,"pid":%s}\n' "$enabled" "$running" "$pid"
+}
+
+forward_rpc() {
+	method="$1"
+	if ! is_running; then
+		printf '{"ok":false,"service_stopped":true,"error":"节点测速服务当前已关闭，请先开启顶部总开关"}\n'
+		return 0
+	fi
+	out=$(curl -sS --max-time 25 --unix-socket "$SOCK" \
+		-X POST -H 'Content-Type: application/json' \
+		--data-binary @- "http://localhost/rpc/$method" 2>/dev/null)
+	if [ -z "$out" ]; then
+		printf '{"ok":false,"error":"测速守护进程无响应，请尝试重新开启服务"}\n'
+		return 0
+	fi
+	printf '%s\n' "$out"
+}
+
+case "$1" in
+	list)
+		cat <<'EOF'
+{
+	"get_service_state": {},
+	"set_service_enabled": { "enabled": true },
+	"get_overview": {},
+	"get_config": {},
+	"save_config": { "payload": "string" },
+	"start_test": { "payload": "string" },
+	"stop_test": {},
+	"get_live_status": {},
+	"apply_node": { "group": "string", "node": "string" },
+	"list_runs": { "limit": 40 },
+	"get_run": { "run_id": "string" },
+	"delete_run": { "run_id": "string" },
+	"clear_history": {},
+	"list_plans": {},
+	"create_plan": { "payload": "string" },
+	"control_plan": { "plan_id": "string", "action": "string" },
+	"clear_plans": {},
+	"get_report": { "plan_id": "string", "days": 7, "include_markdown": true },
+	"get_switcher_status": {},
+	"save_switcher_config": { "payload": "string" },
+	"switcher_manual_action": { "rule_id": "string", "target_mode": "string" },
+	"clear_switcher_events": {}
+}
+EOF
+		;;
+	call)
+		case "$2" in
+			get_service_state)
+				print_service_state
+				;;
+			set_service_enabled)
+				body=$(cat)
+				mkdir -p /etc/xos-speedtest
+				if printf '%s' "$body" | grep -qE '"enabled"[[:space:]]*:[[:space:]]*(true|1)'; then
+					rm -f "$DISABLED_FLAG"
+					"$INIT" enable >/dev/null 2>&1 || true
+					"$INIT" start >/dev/null 2>&1 || true
+					i=0
+					while [ "$i" -lt 25 ]; do
+						is_running && break
+						if command -v usleep >/dev/null 2>&1; then
+							usleep 100000
+						else
+							sleep 1
+							i=$((i + 4))
+						fi
+						i=$((i + 1))
+					done
+				else
+					touch "$DISABLED_FLAG"
+					"$INIT" stop >/dev/null 2>&1 || true
+					"$INIT" disable >/dev/null 2>&1 || true
+					i=0
+					while [ "$i" -lt 15 ]; do
+						is_running || break
+						if command -v usleep >/dev/null 2>&1; then
+							usleep 100000
+						else
+							sleep 1
+							i=$((i + 4))
+						fi
+						i=$((i + 1))
+					done
+				fi
+				print_service_state
+				;;
+			get_overview|get_config|save_config|start_test|stop_test|get_live_status|apply_node|list_runs|get_run|delete_run|clear_history|list_plans|create_plan|control_plan|clear_plans|get_report|get_switcher_status|save_switcher_config|switcher_manual_action|clear_switcher_events)
+				forward_rpc "$2"
+				;;
+			*)
+				printf '{"ok":false,"error":"unknown method"}\n'
+				;;
+		esac
+		;;
+esac

@@ -1,0 +1,39 @@
+{
+	"luci-app-xos-speedtest": {
+		"description": "Grant access to XOS OpenClash node speedtest and quality monitor",
+		"read": {
+			"ubus": {
+				"luci.xos_speedtest": [
+					"get_service_state",
+					"get_overview",
+					"get_config",
+					"get_live_status",
+					"list_runs",
+					"get_run",
+					"list_plans",
+					"get_report",
+					"get_switcher_status"
+				]
+			}
+		},
+		"write": {
+			"ubus": {
+				"luci.xos_speedtest": [
+					"set_service_enabled",
+					"save_config",
+					"start_test",
+					"stop_test",
+					"apply_node",
+					"delete_run",
+					"clear_history",
+					"create_plan",
+					"control_plan",
+					"clear_plans",
+					"save_switcher_config",
+					"switcher_manual_action",
+					"clear_switcher_events"
+				]
+			}
+		}
+	}
+}

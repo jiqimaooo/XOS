@@ -1,0 +1,13 @@
+{
+	"admin/services/xos-speedtest": {
+		"title": "节点测速",
+		"order": 52,
+		"action": {
+			"type": "view",
+			"path": "xos-speedtest/index"
+		},
+		"depends": {
+			"acl": [ "luci-app-xos-speedtest" ]
+		}
+	}
+}
