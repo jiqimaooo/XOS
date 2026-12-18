@@ -8,7 +8,8 @@
 	 * ===================================================================== */
 	function syncThemeColor() {
 		var dark = root.getAttribute('data-darkmode') === 'true';
-		var col = dark ? '#0d1016' : '#eef2f8';
+		var customBg = root.style.getPropertyValue('--xos-mob-bg').trim();
+		var col = customBg || (dark ? '#0d1016' : '#eef2f8');
 		var metas = document.querySelectorAll('meta[name="theme-color"]');
 		if (metas.length) {
 			metas[0].removeAttribute('media');
@@ -23,8 +24,9 @@
 	}
 	syncThemeColor();
 	if (typeof MutationObserver === 'function') {
-		new MutationObserver(syncThemeColor).observe(root, { attributes: true, attributeFilter: ['data-darkmode'] });
+		new MutationObserver(syncThemeColor).observe(root, { attributes: true, attributeFilter: ['data-darkmode', 'data-xos-bg-ver'] });
 	}
+	window.addEventListener('xos:colors', syncThemeColor);
 
 	/* 顶栏滚动态切换：顶部全透明融合，滚动超过 8px 时浮现向下羽化渐隐毛玻璃 */
 	var topScrolled = false;

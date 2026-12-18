@@ -11,11 +11,13 @@ SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 CSS_PATCH="${SCRIPT_DIR}/mobile-overrides.css"
 DOCK_CSS_PATCH="${SCRIPT_DIR}/pwa-dock.css"
 DOCK_JS_SRC="${SCRIPT_DIR}/xos-pwa-dock.js"
+COLOR_JS_SRC="${SCRIPT_DIR}/xos-theme-color.js"
 
 OVERVIEW_JS="/www/luci-static/resources/view/vantage/overview.js"
 APP_CSS="/www/luci-static/resources/vantage/app.css"
 VANTAGE_CSS="/www/luci-static/vantage/vantage.css"
 DOCK_JS_DST="/www/luci-static/vantage/xos-pwa-dock.js"
+COLOR_JS_DST="/www/luci-static/vantage/xos-theme-color.js"
 LOGO_SVG="/www/luci-static/vantage/logo.svg"
 VANTAGE_TPLS="/usr/share/ucode/luci/template/themes/vantage/header.ut /usr/share/ucode/luci/template/themes/vantage/sysauth.ut"
 GLASS_TPLS="/usr/share/ucode/luci/template/themes/glass/header.ut /usr/share/ucode/luci/template/themes/glass/sysauth.ut"
@@ -46,7 +48,7 @@ do_restore() {
 	restore_one "$APP_CSS"
 	restore_one "$VANTAGE_CSS"
 	restore_one "$LOGO_SVG"
-	rm -f "$DOCK_JS_DST"
+	rm -f "$DOCK_JS_DST" "$COLOR_JS_DST"
 	for f in $VANTAGE_TPLS $GLASS_TPLS; do
 		restore_one "$f"
 	done
@@ -77,12 +79,22 @@ EOF
 		fi
 	done
 
-	# 在主布局 header.ut 注入移动端液态玻璃底栏控制脚本并刷新 CSS 缓存尾标（不写死版本号）
-	if [ -f /usr/share/ucode/luci/template/themes/vantage/header.ut ] && ! grep -q "xos-pwa-dock.js" /usr/share/ucode/luci/template/themes/vantage/header.ut; then
+	# 在 header.ut 与 sysauth.ut 注入自定义配色 UCI 读取与首帧零闪烁脚本，并升级缓存尾标
+	if [ -f /usr/share/ucode/luci/template/themes/vantage/header.ut ] && ! grep -q "xos-theme-color.js" /usr/share/ucode/luci/template/themes/vantage/header.ut; then
 		sed -i \
-			-e 's@<link rel="stylesheet" href="{{ media }}/vantage\.css@<script defer src="{{ media }}/xos-pwa-dock.js?v=xos4"></script><link rel="stylesheet" href="{{ media }}/vantage.css@g' \
-			-e 's@vantage\.css?v=\([^"&]*\)"@vantage.css?v=\1\&xos=5"@g' \
+			-e "s@const look_brand = look('brand', \[ 'none', 'hostname', 'model' \]);@const look_brand = look('brand', [ 'none', 'hostname', 'model' ]); const look_hex = opt => { const v = authed ? uci.get('vantage_theme', 'appearance', opt) : null; return (type(v) == 'string' \&\& match(v, /^#[0-9a-fA-F]{6}$/)) ? v : ''; }; const look_bg_light = look_hex('bg_light'), look_bg_dark = look_hex('bg_dark'), look_accent = look_hex('accent');@g" \
+			-e 's@data-vt-look-save="{{ look_save }}">@data-vt-look-save="{{ look_save }}" data-vt-look-bg-light="{{ look_bg_light }}" data-vt-look-bg-dark="{{ look_bg_dark }}" data-vt-look-accent="{{ look_accent }}">@g' \
+			-e 's@<link rel="stylesheet" href="{{ media }}/vantage\.css@<script src="{{ media }}/xos-theme-color.js?v=xos1"></script><script defer src="{{ media }}/xos-pwa-dock.js?v=xos5"></script><link rel="stylesheet" href="{{ media }}/vantage.css@g' \
+			-e 's@vantage\.css?v=\([^"&]*\)"@vantage.css?v=\1\&xos=6"@g' \
 			/usr/share/ucode/luci/template/themes/vantage/header.ut
+	fi
+	if [ -f /usr/share/ucode/luci/template/themes/vantage/sysauth.ut ] && ! grep -q "xos-theme-color.js" /usr/share/ucode/luci/template/themes/vantage/sysauth.ut; then
+		sed -i \
+			-e "s@const look_unfocused = look('unfocused', \[ 'still', 'moving' \]);@const look_unfocused = look('unfocused', [ 'still', 'moving' ]); const look_hex = opt => { const v = uci.get('vantage_theme', 'appearance', opt); return (type(v) == 'string' \&\& match(v, /^#[0-9a-fA-F]{6}$/)) ? v : ''; }; const look_bg_light = look_hex('bg_light'), look_bg_dark = look_hex('bg_dark'), look_accent = look_hex('accent');@g" \
+			-e 's@data-vt-look-unfocused="{{ look_unfocused }}">@data-vt-look-unfocused="{{ look_unfocused }}" data-vt-look-bg-light="{{ look_bg_light }}" data-vt-look-bg-dark="{{ look_bg_dark }}" data-vt-look-accent="{{ look_accent }}">@g' \
+			-e 's@<link rel="stylesheet" href="{{ media }}/vantage\.css@<script src="{{ media }}/xos-theme-color.js?v=xos1"></script><link rel="stylesheet" href="{{ media }}/vantage.css@g' \
+			-e 's@vantage\.css?v=\([^"&]*\)"@vantage.css?v=\1\&xos=6"@g' \
+			/usr/share/ucode/luci/template/themes/vantage/sysauth.ut
 	fi
 
 	for f in $GLASS_TPLS; do
@@ -153,10 +165,14 @@ EOF
 		cat "$CSS_PATCH" >> "$APP_CSS"
 	fi
 
-	# 4. vantage.css 独立主屏幕 App（PWA）液态玻璃底栏样式 + 滚动控制器
+	# 4. vantage.css 选色盘样式 + 移动端液态玻璃底栏样式与控制器
 	if [ -f "$DOCK_JS_SRC" ] && [ -d /www/luci-static/vantage ]; then
 		cp -f "$DOCK_JS_SRC" "$DOCK_JS_DST"
 		chmod 644 "$DOCK_JS_DST"
+	fi
+	if [ -f "$COLOR_JS_SRC" ] && [ -d /www/luci-static/vantage ]; then
+		cp -f "$COLOR_JS_SRC" "$COLOR_JS_DST"
+		chmod 644 "$COLOR_JS_DST"
 	fi
 	if [ -f "$VANTAGE_CSS" ] && [ -f "$DOCK_CSS_PATCH" ]; then
 		backup_once "$VANTAGE_CSS"

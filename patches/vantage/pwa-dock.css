@@ -1,15 +1,150 @@
 /* xos-vantage-pwa-dock-v1 */
 /* ==========================================================================
- * XOS 移动端全场景液态玻璃悬浮底栏 & 同源玻璃弹层（风格 1 + 方案 1）
- * 覆盖所有手机端（≤ 720px，含 Safari 网页与主屏幕独立 App），PC/平板保持原貌
+ * 0. XOS 外观弹窗选色盘样式（全端 PC + 移动端通用）
+ * 1. XOS 移动端全场景液态玻璃悬浮底栏 & 同源玻璃弹层（风格 1 + 方案 1）
  * ========================================================================== */
+.xos-color-legend {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	width: 100%;
+}
+.xos-color-meta {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	text-transform: none;
+	letter-spacing: 0;
+}
+.xos-color-hex {
+	font-family: var(--mono);
+	font-size: 11px;
+	font-weight: 500;
+	padding: 1px 5px;
+	border-radius: 4px;
+	background: var(--s3);
+	border: 1px solid var(--line);
+	color: var(--text-2);
+}
+.xos-color-reset {
+	padding: 0;
+	margin: 0;
+	border: 0;
+	background: none;
+	color: var(--accent-text);
+	font-size: 11px;
+	font-weight: 500;
+	cursor: pointer;
+}
+.xos-color-reset:hover {
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+.xos-color-reset[hidden] {
+	display: none;
+}
+.xos-color-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 6px 8px;
+	background: var(--seg-bg);
+	border-radius: var(--r-lg);
+	box-shadow: inset 0 0 0 1px var(--line);
+}
+.xos-swatches {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.xos-swatch {
+	position: relative;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	margin: 0;
+	border-radius: 50%;
+	border: 1.5px solid color-mix(in srgb, var(--text) 18%, transparent);
+	background: var(--sw);
+	cursor: pointer;
+	flex: none;
+	transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+}
+.xos-swatch:hover {
+	transform: scale(1.1);
+}
+.xos-swatch.is-active {
+	border-color: var(--s2);
+	box-shadow: 0 0 0 2px var(--accent-text);
+	transform: scale(1.06);
+}
+.xos-swatch.is-default::after {
+	content: "";
+	position: absolute;
+	inset: 4px;
+	border-radius: 50%;
+	border: 1px dashed color-mix(in srgb, var(--text) 35%, transparent);
+	pointer-events: none;
+}
+/* 自由取色盘圆环按钮 */
+.xos-picker-btn {
+	position: relative;
+	width: 26px;
+	height: 26px;
+	border-radius: 50%;
+	padding: 2px;
+	background: conic-gradient(#ff3b30, #ff9500, #ffcc00, #34c759, #00c7be, #007aff, #5856d6, #ff2d55, #ff3b30);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	flex: none;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
+	transition: transform .14s ease, box-shadow .14s ease;
+}
+.xos-picker-btn:hover {
+	transform: scale(1.1);
+}
+.xos-picker-btn.is-custom {
+	box-shadow: 0 0 0 2px var(--s2), 0 0 0 4px var(--accent-text);
+}
+.xos-picker-dot {
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+	background: var(--s2);
+	border: 1.5px solid var(--s2);
+	display: block;
+	pointer-events: none;
+}
+.xos-picker-input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	cursor: pointer;
+	padding: 0;
+	border: 0;
+}
+.xos-color-status {
+	margin: -8px 0 0;
+	font-size: 11px;
+	color: var(--accent-text);
+}
+.xos-color-status[hidden] {
+	display: none;
+}
+
 @media (max-width: 720px) {
-	/* 0. 全页微环境光底色 + 软玻璃顶栏与配置页卡片（方案 1 全家桶） */
+	/* 0. 全页微环境光底色 + 软玻璃顶栏与配置页卡片（变量驱动，随选色盘 0 色差同步） */
 	html {
-		background: #eef2f8;
+		background: var(--xos-mob-bg, #eef2f8);
 	}
 	html[data-darkmode="true"] {
-		background: #0d1016;
+		background: var(--xos-mob-bg, #0d1016);
 	}
 	body:not(.vt-login-page) {
 		background: transparent;
@@ -21,17 +156,29 @@
 		z-index: -1;
 		pointer-events: none;
 		background:
-			linear-gradient(180deg, #eef2f8 0%, rgba(238, 242, 248, 0) 76px),
-			radial-gradient(circle at 16% 20%, rgba(59, 130, 246, .16) 0%, transparent 48%),
-			radial-gradient(circle at 86% 26%, rgba(16, 185, 129, .13) 0%, transparent 45%),
-			radial-gradient(circle at 50% 85%, rgba(99, 102, 241, .12) 0%, transparent 52%);
+			linear-gradient(180deg, var(--xos-mob-bg, #eef2f8) 0%, rgba(var(--xos-mob-bg-rgb, 238, 242, 248), 0) 76px),
+			radial-gradient(circle at 16% 20%, rgba(var(--xos-accent-rgb, 59, 130, 246), .13) 0%, transparent 48%),
+			radial-gradient(circle at 86% 26%, rgba(14, 165, 233, .10) 0%, transparent 45%),
+			radial-gradient(circle at 50% 85%, rgba(99, 102, 241, .10) 0%, transparent 52%);
+	}
+	html[data-xos-custom-bg="true"] body:not(.vt-login-page)::before {
+		background:
+			linear-gradient(180deg, var(--xos-mob-bg) 0%, rgba(var(--xos-mob-bg-rgb), 0) 76px),
+			radial-gradient(circle at 18% 22%, rgba(var(--xos-accent-rgb, 255, 255, 255), .10) 0%, transparent 52%),
+			radial-gradient(circle at 82% 78%, rgba(var(--xos-accent-rgb, 255, 255, 255), .07) 0%, transparent 54%);
 	}
 	html[data-darkmode="true"] body:not(.vt-login-page)::before {
 		background:
-			linear-gradient(180deg, #0d1016 0%, rgba(13, 16, 22, 0) 76px),
-			radial-gradient(circle at 16% 20%, rgba(59, 130, 246, .20) 0%, transparent 48%),
-			radial-gradient(circle at 86% 28%, rgba(16, 185, 129, .14) 0%, transparent 45%),
-			radial-gradient(circle at 48% 88%, rgba(99, 102, 241, .16) 0%, transparent 54%);
+			linear-gradient(180deg, var(--xos-mob-bg, #0d1016) 0%, rgba(var(--xos-mob-bg-rgb, 13, 16, 22), 0) 76px),
+			radial-gradient(circle at 16% 20%, rgba(var(--xos-accent-rgb, 59, 130, 246), .18) 0%, transparent 48%),
+			radial-gradient(circle at 86% 28%, rgba(14, 165, 233, .12) 0%, transparent 45%),
+			radial-gradient(circle at 48% 88%, rgba(99, 102, 241, .14) 0%, transparent 54%);
+	}
+	html[data-darkmode="true"][data-xos-custom-bg="true"] body:not(.vt-login-page)::before {
+		background:
+			linear-gradient(180deg, var(--xos-mob-bg) 0%, rgba(var(--xos-mob-bg-rgb), 0) 76px),
+			radial-gradient(circle at 18% 22%, rgba(var(--xos-accent-rgb, 91, 135, 255), .14) 0%, transparent 52%),
+			radial-gradient(circle at 82% 78%, rgba(var(--xos-accent-rgb, 99, 102, 241), .10) 0%, transparent 54%);
 	}
 	/* 顶栏：在页面顶部完全透明零分割线；滚动时浮现向下羽化渐隐的无底线毛玻璃 */
 	.vt-topbar {
@@ -49,7 +196,10 @@
 		z-index: -1;
 		pointer-events: none;
 		opacity: 0;
-		background: linear-gradient(180deg, rgba(238, 242, 248, .88) 0%, rgba(238, 242, 248, .66) 68%, rgba(238, 242, 248, 0) 100%);
+		background: linear-gradient(180deg,
+			rgba(var(--xos-mob-bg-rgb, 238, 242, 248), .90) 0%,
+			rgba(var(--xos-mob-bg-rgb, 238, 242, 248), .68) 68%,
+			rgba(var(--xos-mob-bg-rgb, 238, 242, 248), 0) 100%);
 		backdrop-filter: blur(22px) saturate(185%);
 		-webkit-backdrop-filter: blur(22px) saturate(185%);
 		mask-image: linear-gradient(to bottom, #000 0%, #000 66%, transparent 100%);
@@ -57,7 +207,10 @@
 		transition: opacity .22s ease;
 	}
 	html[data-darkmode="true"] .vt-topbar::before {
-		background: linear-gradient(180deg, rgba(13, 16, 22, .88) 0%, rgba(13, 16, 22, .68) 68%, rgba(13, 16, 22, 0) 100%);
+		background: linear-gradient(180deg,
+			rgba(var(--xos-mob-bg-rgb, 13, 16, 22), .90) 0%,
+			rgba(var(--xos-mob-bg-rgb, 13, 16, 22), .70) 68%,
+			rgba(var(--xos-mob-bg-rgb, 13, 16, 22), 0) 100%);
 	}
 	html[data-xos-scrolled="true"] .vt-topbar::before {
 		opacity: 1;
@@ -203,7 +356,7 @@
 		font-weight: 600;
 		border-color: rgba(255, 255, 255, .90);
 		background: linear-gradient(180deg, rgba(255, 255, 255, .88) 0%, rgba(255, 255, 255, .56) 100%);
-		box-shadow: 0 2px 8px rgba(53, 99, 233, .14), inset 0 1px 0 rgba(255, 255, 255, .96);
+		box-shadow: 0 2px 8px rgba(var(--xos-accent-rgb, 53, 99, 233), .16), inset 0 1px 0 rgba(255, 255, 255, .96);
 	}
 	html[data-darkmode="true"] .vt-rail-item.is-active > .vt-rail-link {
 		border-color: rgba(255, 255, 255, .24);
@@ -295,12 +448,12 @@
 		background: rgba(255, 255, 255, .08);
 	}
 	.vt-fly-link[aria-current] {
-		background: rgba(53, 99, 233, .13);
+		background: var(--accent-soft);
 		color: var(--accent-text);
 		font-weight: 600;
 	}
 	html[data-darkmode="true"] .vt-fly-link[aria-current] {
-		background: rgba(91, 135, 255, .20);
+		background: var(--accent-soft);
 	}
 	.vt-fly-sub {
 		margin: 2px 0 6px 18px;
