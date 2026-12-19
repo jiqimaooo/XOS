@@ -49,6 +49,7 @@ func main() {
 	sched.Start()
 
 	sw := switcher.New(*dataDir, cfgMgr, ocClient, runner, store)
+	sw.SetRunDir(*runDir)
 	sw.Start()
 
 	srv := server.New(*sockPath, cfgMgr, ocClient, runner, store, sched, sw)

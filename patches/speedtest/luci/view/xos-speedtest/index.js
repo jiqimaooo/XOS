@@ -1795,10 +1795,10 @@ return view.extend({
 				const defG = managedGroups[0] || { name: '', all: [] };
 				const opts = defG.all || [];
 				const defNormal = defG.now || opts[0] || '';
-				const mode = initMode || 'schedule';
+				const mode = initMode || 'load';
 				state.editingRule = {
 					id: '',
-					name: defG.name ? `${defG.name} ${mode === 'schedule' ? '定时切流' : (mode === 'hybrid' ? '时间+负载切流' : '负载升舱')}` : '新建智能切流规则',
+					name: defG.name ? `${defG.name} ${mode === 'schedule' ? '定时切流' : (mode === 'hybrid' ? '时间+抗卡顿切流' : '按需抗卡顿')}` : '新建智能切流规则',
 					enabled: true,
 					mode: mode,
 					group: defG.name || '',
@@ -1810,10 +1810,19 @@ return view.extend({
 					simple_peak_end: '24:00',
 					simple_peak_target: AUTO_TARGET,
 					simple_off_target: defNormal,
-					trigger_on_high_traffic: true,
+					// 按需抗卡顿（默认主推：够用绝不切，带宽不足/排队卡顿才切）
+					trigger_on_stall: true,
+					stall_min_guaranteed_kbps: 1536,
+					stall_hold_sec: 16,
+					stall_delay_ratio_pct: 250,
+					stall_delay_delta_ms: 100,
+					stall_verify_probe: true,
+					close_stalled_conns_on_boost: true,
+					// 固定阈值模式（默认关闭，按需可选）
+					trigger_on_high_traffic: false,
 					high_traffic_kbps: 2500,
 					high_traffic_hold_sec: 15,
-					trigger_on_congestion: true,
+					trigger_on_congestion: false,
 					congestion_min_kbps: 300,
 					congestion_delay_ms: 300,
 					congestion_fail_count: 2,
@@ -1911,6 +1920,12 @@ return view.extend({
 				const er = state.editingRule;
 				if (!er.mode) er.mode = 'load';
 				er.schedule_mode = 'simple';
+				if (!er.stall_min_guaranteed_kbps) er.stall_min_guaranteed_kbps = 1536;
+				if (!er.stall_hold_sec) er.stall_hold_sec = 16;
+				if (!er.stall_delay_ratio_pct) er.stall_delay_ratio_pct = 250;
+				if (!er.stall_delay_delta_ms) er.stall_delay_delta_ms = 100;
+				if (er.stall_verify_probe === undefined) er.stall_verify_probe = true;
+				if (er.close_stalled_conns_on_boost === undefined) er.close_stalled_conns_on_boost = true;
 				const gObj = managedGroups.find(g => g.name === er.group) || { all: [] };
 				const targetOpts = gObj.all || [];
 
@@ -1991,13 +2006,13 @@ return view.extend({
 					E('div', { class: 'xst-toolbar', style: 'padding:9px 12px;background:var(--xst-card);border:1px solid var(--xst-border);border-radius:10px' }, [
 						E('div', { class: 'xst-toolbar-group' }, [
 							E('strong', { style: 'font-size:12.5px' }, '切换策略模式：'),
-							modeChip('schedule', '🕒 按时间定时切换'),
-							modeChip('load', '⚡ 按负载自动切换'),
-							modeChip('hybrid', '🚀 时间 + 负载混合')
+							modeChip('load', '🎯 按需抗卡顿'),
+							modeChip('hybrid', '🚀 时间 + 抗卡顿混合'),
+							modeChip('schedule', '🕒 纯按时间定时')
 						]),
 						E('span', { class: 'xst-muted' }, er.mode === 'schedule'
 							? '高峰段固定走高峰目标，其余时间自动走平时段目标'
-							: (er.mode === 'hybrid' ? '高峰段按时间稳走高峰目标；平时段突发高负载再临时升舱' : '按实时流量、拥堵延迟与断流状态动态升舱与回切'))
+							: (er.mode === 'hybrid' ? '高峰段稳走高峰目标；平时段节点够用绝不切，卡顿/带宽不足再升舱' : '够用绝不切！仅在带宽不足、持续饥饿或延迟相对空载基线膨胀时自动换节点'))
 					]),
 					E('div', { class: 'xst-grid' }, [
 						E('div', { class: 'xst-field' }, [
@@ -2037,25 +2052,42 @@ return view.extend({
 					]),
 					scheduleSection,
 					hasLoad ? E('div', { style: 'margin-top:12px' }, [
-						E('div', { class: 'xst-section-title', style: 'margin-bottom:4px' }, '⚡ 负载与拥堵触发开关'),
+						E('div', { class: 'xst-section-title', style: 'margin-bottom:4px' }, '🎯 按需抗卡顿与负载触发开关（推荐开启按需抗卡顿，关闭固定高流量切）'),
 						E('div', { class: 'xst-toggle-grid' }, [
-							ruleSwitchTile('高流量自动升舱', 'trigger_on_high_traffic', '大下载/4K触发'),
-							ruleSwitchTile('带载拥堵自动升舱', 'trigger_on_congestion', '有流量且延迟飙升'),
-							ruleSwitchTile('断流超时自动切换', 'trigger_on_outage', '连续超时急救'),
-							er.mode === 'load' ? ruleSwitchTile('晚高峰自动驻留高速档', 'trigger_on_peak_hours', '19:00~24:00 优先高速') : '',
-							ruleSwitchTile('闲时自动回切日常档', 'auto_return_enable', '低流量省高速额度'),
-							ruleSwitchTile('升舱时断开大流量旧连接', 'close_heavy_conns_on_boost', '默认关，防断长连接')
+							ruleSwitchTile('🎯 按需抗卡顿（推荐）', 'trigger_on_stall', '够用绝不切，带宽不足/延迟膨胀才切'),
+							er.trigger_on_stall ? ruleSwitchTile('🔬 微探针防误切', 'stall_verify_probe', '1秒验真区分节点慢还是网站慢') : '',
+							er.trigger_on_stall ? ruleSwitchTile('🎬 仅断开卡顿视频流', 'close_stalled_conns_on_boost', '让 4K 播放器 1 秒接新节点，不动其他连接') : '',
+							ruleSwitchTile('🚨 断流超时急救', 'trigger_on_outage', '连续超时穿透冷却立即切换'),
+							ruleSwitchTile('💤 闲时自动回切平时档', 'auto_return_enable', '低流量持续闲置自动切回'),
+							ruleSwitchTile('⚡ 固定高流量强制切（省流用）', 'trigger_on_high_traffic', '达到指定 KB/s 即切（不看是否卡顿）'),
+							ruleSwitchTile('📊 固定绝对延迟拥堵（可选）', 'trigger_on_congestion', '超过写死的绝对毫秒阈值触发'),
+							er.mode === 'load' ? ruleSwitchTile('🌙 晚高峰驻留高速档', 'trigger_on_peak_hours', '19:00~24:00 优先高速') : '',
+							ruleSwitchTile('✂️ 升舱断开全部大连接', 'close_heavy_conns_on_boost', '暴力断开超过 MB 阈值的旧连接')
 						]),
 						E('div', { class: 'xst-grid', style: 'margin-top:12px' }, [
+							er.trigger_on_stall ? E('div', { class: 'xst-field' }, [
+								E('label', {}, '最低流畅保障速率 (KB/s) / 持续饥饿秒数'),
+								E('div', { style: 'display:flex;gap:6px' }, [
+									E('input', { class: 'xst-input', type: 'number', min: 256, max: 51200, title: '4K 推荐 1536~2500 KB/s', value: er.stall_min_guaranteed_kbps, input: ev => { er.stall_min_guaranteed_kbps = parseInt(ev.target.value, 10) || 1536; } }),
+									E('input', { class: 'xst-input', type: 'number', min: 6, max: 120, title: '连续拉流低于底线的秒数，默认 16s', value: er.stall_hold_sec, input: ev => { er.stall_hold_sec = parseInt(ev.target.value, 10) || 16; } })
+								])
+							]) : '',
+							er.trigger_on_stall ? E('div', { class: 'xst-field' }, [
+								E('label', {}, '带载延迟膨胀阈值：基线倍数(%) / 最小增量(ms)'),
+								E('div', { style: 'display:flex;gap:6px' }, [
+									E('input', { class: 'xst-input', type: 'number', min: 150, max: 600, title: '默认 250 表示相对空载基线涨至 2.5 倍', value: er.stall_delay_ratio_pct, input: ev => { er.stall_delay_ratio_pct = parseInt(ev.target.value, 10) || 250; } }),
+									E('input', { class: 'xst-input', type: 'number', min: 40, max: 2000, title: '同时至少比空载基线多涨多少 ms，默认 100', value: er.stall_delay_delta_ms, input: ev => { er.stall_delay_delta_ms = parseInt(ev.target.value, 10) || 100; } })
+								])
+							]) : '',
 							er.trigger_on_high_traffic ? E('div', { class: 'xst-field' }, [
-								E('label', {}, '高流量阈值（KB/s） / 持续秒数'),
+								E('label', {}, '固定高流量阈值（KB/s） / 持续秒数'),
 								E('div', { style: 'display:flex;gap:6px' }, [
 									E('input', { class: 'xst-input', type: 'number', value: er.high_traffic_kbps, input: ev => { er.high_traffic_kbps = parseInt(ev.target.value, 10) || 2500; } }),
 									E('input', { class: 'xst-input', type: 'number', value: er.high_traffic_hold_sec, input: ev => { er.high_traffic_hold_sec = parseInt(ev.target.value, 10) || 15; } })
 								])
 							]) : '',
 							er.trigger_on_congestion ? E('div', { class: 'xst-field' }, [
-								E('label', {}, '拥堵判定：流量(KB/s) / 延迟(ms) / 次数'),
+								E('label', {}, '绝对拥堵：流量(KB/s) / 延迟(ms) / 次数'),
 								E('div', { style: 'display:flex;gap:6px' }, [
 									E('input', { class: 'xst-input', type: 'number', value: er.congestion_min_kbps, input: ev => { er.congestion_min_kbps = parseInt(ev.target.value, 10) || 300; } }),
 									E('input', { class: 'xst-input', type: 'number', value: er.congestion_delay_ms, input: ev => { er.congestion_delay_ms = parseInt(ev.target.value, 10) || 300; } }),
@@ -2115,18 +2147,18 @@ return view.extend({
 			}
 
 			// 规则列表卡片
-			const modeTagText = m => m === 'schedule' ? '🕒 定时切流' : (m === 'hybrid' ? '🚀 时间+负载' : '⚡ 负载切流');
+			const modeTagText = m => m === 'schedule' ? '🕒 定时切流' : (m === 'hybrid' ? '🚀 时间+抗卡顿' : '🎯 按需抗卡顿');
 			const rulesCard = E('div', { class: 'xst-card' }, [
 				E('div', { class: 'xst-section-title' }, [
 					E('span', {}, `托管策略组规则 (${rules.length})`),
 					E('div', { class: 'xst-toolbar-group' }, [
-						E('button', { class: 'xst-btn sm primary', click: () => openNewRule('schedule') }, '🕒 新增定时切流'),
-						E('button', { class: 'xst-btn sm', click: () => openNewRule('load') }, '⚡ 新增负载切流'),
-						E('button', { class: 'xst-btn sm', click: () => openNewRule('hybrid') }, '🚀 新增混合切流')
+						E('button', { class: 'xst-btn sm primary', click: () => openNewRule('load') }, '🎯 新增抗卡顿切流'),
+						E('button', { class: 'xst-btn sm', click: () => openNewRule('hybrid') }, '🚀 新增时间+抗卡顿'),
+						E('button', { class: 'xst-btn sm', click: () => openNewRule('schedule') }, '🕒 新增定时切流')
 					])
 				]),
 				rules.length === 0
-					? E('div', { class: 'xst-muted', style: 'padding:18px;text-align:center' }, '尚未配置托管规则。可点击右上角选择「新增定时切流（高峰/平时段或详细多时段）」、「新增负载切流」或「混合切流」。')
+					? E('div', { class: 'xst-muted', style: 'padding:18px;text-align:center' }, '尚未配置托管规则。推荐点击右上角「新增抗卡顿切流」（够用绝不切，带宽不足/卡顿才切）或「新增时间+抗卡顿」。')
 					: E('div', { style: 'display:flex;flex-direction:column;gap:10px' }, rules.map(r => {
 						const st = statuses[r.id] || {};
 						const rMode = r.mode || 'load';
@@ -2141,18 +2173,25 @@ return view.extend({
 							}).catch(err => toast('切换失败: ' + err, 'err'));
 						};
 
+						const stallDesc = r.trigger_on_stall
+							? `🎯 抗卡顿(底线 ${fmtSpeed((r.stall_min_guaranteed_kbps || 1536) * 1024)} · 持续${r.stall_hold_sec || 16}s · 延迟>${((r.stall_delay_ratio_pct || 250) / 100).toFixed(1)}x基线${r.stall_verify_probe ? ' · 微探针验真' : ''})`
+							: '';
 						let summaryLine = '';
 						if (rMode === 'schedule' || rMode === 'hybrid') {
 							summaryLine = `时段：🔥 高峰(${r.simple_peak_start || '18:00'}~${r.simple_peak_end || '24:00'})→「${displayTarget(r.simple_peak_target || r.boost_target)}」 ｜ ☀️ 平时→「${displayTarget(r.simple_off_target || r.normal_target)}」`;
 							if (r.fallback_target) summaryLine += ` ｜ 兜底→「${displayTarget(r.fallback_target)}」`;
-							if (rMode === 'hybrid') summaryLine += ` ｜ 平时段叠加负载升舱`;
+							if (rMode === 'hybrid') {
+								if (stallDesc) summaryLine += ` ｜ ${stallDesc}`;
+								else summaryLine += ` ｜ 平时段叠加负载升舱`;
+							}
 						} else {
 							summaryLine = [
 								`阶梯：日常「${displayTarget(r.normal_target)}」 → 高速「${displayTarget(r.boost_target)}」`,
 								r.fallback_target ? ` → 兜底「${displayTarget(r.fallback_target)}」` : '',
 								` ｜ 触发：`,
-								r.trigger_on_high_traffic ? `下行>${r.high_traffic_kbps}KB/s持续${r.high_traffic_hold_sec}s ` : '',
-								r.trigger_on_congestion ? `带载延迟>${r.congestion_delay_ms}ms ` : '',
+								stallDesc ? stallDesc + ' ' : '',
+								r.trigger_on_high_traffic ? `固定高流量>${r.high_traffic_kbps}KB/s持续${r.high_traffic_hold_sec}s ` : '',
+								r.trigger_on_congestion ? `固定延迟>${r.congestion_delay_ms}ms ` : '',
 								r.trigger_on_outage ? `断流急救 ` : '',
 								r.auto_return_enable ? `｜ 闲置${r.return_idle_min}分自动回切` : '｜ 不自动回切'
 							].join('');
@@ -2192,8 +2231,10 @@ return view.extend({
 								st.current_leaf && st.current_leaf !== st.current_target ? E('span', {}, `→ 落地 ${st.current_leaf}`) : '',
 								st.active_slot_label ? E('span', { style: 'color:var(--xst-accent-text);font-weight:600' }, `· 命中时段：${st.active_slot_label}`) : '',
 								E('span', { class: 'xst-mono' }, `· 本组速率 ${fmtSpeed(st.group_down_bps)} (${st.active_conns || 0} 连接)`),
+								st.baseline_delay_ms > 0 ? E('span', { class: 'xst-mono xst-muted' }, `· 空载基线 ${st.baseline_delay_ms}ms`) : '',
 								st.last_delay_ms ? E('span', { class: 'xst-mono ' + delayClass(st.last_delay_ms) }, `· 探针 ${st.last_delay_ms > 0 ? st.last_delay_ms + 'ms' : '超时'}`) : ''
 							]),
+							st.last_verify_note ? E('div', { class: 'xst-muted', style: 'font-size:11.5px;color:var(--xst-accent-text)' }, `🔬 最近微探针验真：${st.last_verify_note}`) : '',
 							E('div', { class: 'xst-muted', style: 'font-size:12px' }, summaryLine)
 						]);
 					}))
@@ -2244,7 +2285,7 @@ return view.extend({
 									(ev.down_bps > 0 || ev.delay_ms !== 0 || ev.closed_conns > 0) ? E('div', { class: 'xst-muted xst-mono', style: 'font-size:11px' }, [
 										ev.down_bps > 0 ? `速率 ${fmtSpeed(ev.down_bps)}` : '',
 										ev.delay_ms > 0 ? `延迟 ${ev.delay_ms}ms` : (ev.delay_ms < 0 ? '探针超时' : ''),
-										ev.closed_conns > 0 ? `断开大连接 ${ev.closed_conns} 条` : ''
+										ev.closed_conns > 0 ? `精准重连卡顿流 ${ev.closed_conns} 条` : ''
 									].filter(Boolean).join(' · ')) : ''
 								])
 							])))

@@ -116,7 +116,15 @@ type SwitchRule struct {
 	DetailedSlots     []TimeSlotRule `json:"detailed_slots,omitempty"`
 	DetailedDefault   string         `json:"detailed_default,omitempty"`
 
-	// 按负载切换配置
+	// 按负载与按需抗卡顿切换配置
+	TriggerOnStall           bool `json:"trigger_on_stall"`             // 按需抗卡顿（够用绝不切，带宽不足/排队卡顿才切）
+	StallMinGuaranteedKBps   int  `json:"stall_min_guaranteed_kbps"`    // 最低流畅保障速率，默认 1536 KB/s (1.5 MB/s)
+	StallHoldSec             int  `json:"stall_hold_sec"`               // 持续饥饿低速确认秒数，默认 16s
+	StallDelayRatioPct       int  `json:"stall_delay_ratio_pct"`        // 带载延迟相对空载基线膨胀阈值(%)，默认 250 (2.5x)
+	StallDelayDeltaMs        int  `json:"stall_delay_delta_ms"`         // 带载延迟相对空载基线最小增量(ms)，默认 100
+	StallVerifyProbe         bool `json:"stall_verify_probe"`           // 饥饿低速时用 1 秒微探针验真防对端限速误切
+	CloseStalledConnsOnBoost bool `json:"close_stalled_conns_on_boost"` // 仅精准断开卡顿拉流连接，让 4K 播放器 1 秒续播新节点
+
 	TriggerOnHighTraffic   bool `json:"trigger_on_high_traffic"`
 	HighTrafficKBps        int  `json:"high_traffic_kbps"`
 	HighTrafficHoldSec     int  `json:"high_traffic_hold_sec"`
@@ -327,6 +335,18 @@ func (c *Config) Normalize() {
 		}
 		if strings.TrimSpace(r.SimplePeakEnd) == "" {
 			r.SimplePeakEnd = "24:00"
+		}
+		if r.StallMinGuaranteedKBps < 256 || r.StallMinGuaranteedKBps > 51200 {
+			r.StallMinGuaranteedKBps = 1536
+		}
+		if r.StallHoldSec < 6 || r.StallHoldSec > 120 {
+			r.StallHoldSec = 16
+		}
+		if r.StallDelayRatioPct < 150 || r.StallDelayRatioPct > 600 {
+			r.StallDelayRatioPct = 250
+		}
+		if r.StallDelayDeltaMs < 40 || r.StallDelayDeltaMs > 2000 {
+			r.StallDelayDeltaMs = 100
 		}
 		if r.HighTrafficKBps < 100 || r.HighTrafficKBps > 512000 {
 			r.HighTrafficKBps = 2500
