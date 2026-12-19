@@ -1035,8 +1035,14 @@ func (s *Switcher) evaluateRule(
 				left = 0
 			}
 			rt.stateLabel = fmt.Sprintf("冷却中 (%dm%ds)", left/60, left%60)
-		} else if rt.stallStreakSec > 0 && rule.TriggerOnStall {
-			rt.stateLabel = fmt.Sprintf("疑似带宽不足确认中 (%d/%ds)", int(rt.stallStreakSec), stallHoldSec)
+		} else if rt.stallStreakSec > 0 && rule.TriggerOnStall && now.After(rt.verifySuppressUntil) {
+			shown := int(rt.stallStreakSec)
+			if shown > stallHoldSec {
+				shown = stallHoldSec
+			}
+			rt.stateLabel = fmt.Sprintf("疑似带宽不足确认中 (%d/%ds)", shown, stallHoldSec)
+		} else if rule.TriggerOnStall && now.Before(rt.verifySuppressUntil) {
+			rt.stateLabel = "抗卡顿守护中（已验真非节点瓶颈）"
 		} else if mode == "hybrid" && schedIsPeak {
 			rt.stateLabel = fmt.Sprintf("定时高峰驻留（%s）", schedLabel)
 		} else if effectiveTarget == rule.FallbackTarget && rule.FallbackTarget != "" {
